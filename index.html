@@ -118,6 +118,9 @@
 .calendar-day .day-event-title{display:block;margin-top:4px;font-size:8px;line-height:1.45;color:#16817e;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .calendar-day .day-count{font-size:8px}
 @media(max-width:800px){.calendar-day .day-event-title{font-size:7px}.calendar-day{padding:5px 3px}}
+
+.telegram-feed-head{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:34px 0 16px;padding-top:25px;border-top:1px solid var(--line)}.telegram-feed-head h3{margin:3px 0;color:var(--navy);font-size:19px}.telegram-feed-head p,.telegram-feed-foot{font-size:11px;color:var(--muted);margin:0}.telegram-feed-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.telegram-post{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 8px 30px #152c4b08;display:flex;flex-direction:column;min-width:0}.telegram-post img{width:100%;aspect-ratio:16/10;object-fit:cover;background:#eef2f7}.telegram-post-body{padding:17px;display:flex;flex-direction:column;gap:9px;flex:1}.telegram-post-date{font-size:10px;color:var(--cyan);font-weight:800}.telegram-post-title{font-size:14px;color:var(--navy);margin:0;line-height:1.7}.telegram-post-text{font-size:12px;color:#536078;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;max-height:190px;overflow:hidden}.telegram-post-link{margin-top:auto;color:#168d94;font-size:11px;font-weight:800;padding-top:5px}.telegram-loading,.telegram-empty{grid-column:1/-1;color:var(--muted);font-size:12px}.telegram-feed-foot{margin-top:12px}.telegram-post-media{display:block}.telegram-post-media img{display:block}@media(max-width:850px){.telegram-feed-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.telegram-feed-head{align-items:flex-start;flex-direction:column}.telegram-feed-grid{grid-template-columns:1fr}.telegram-post img{aspect-ratio:16/9}}
+
 </style>
 </head>
 <body>
@@ -193,7 +196,11 @@
 <div class="card news-card"><div class="date">معرفی کمیته</div><h3>جعبه‌ابزار موفقیت</h3><p>مجموعه‌ای از جلسات آموزشی و مهارتی با همکاری مجموعه‌های دانشجویی.</p></div>
 <div class="card news-card"><div class="date">آموزش تخصصی</div><h3>مدرسه تخصصی نانوفناوری</h3><p>آشنایی با فناوری‌های نوین و کاربردهای آن‌ها در حوزه سلامت.</p></div>
 <div class="card news-card"><div class="date">گزارش عملکرد</div><h3>از ایده تا اجرا</h3><p>در این قسمت می‌توان گزارش تصویری، پوستر، ویدئو و دستاوردهای تأییدشده را منتشر کرد.</p></div>
-</div></div></section>
+</div>
+<div class="telegram-feed-head"><div><span class="kicker">انتشار خودکار</span><h3>آخرین مطالب کانال تلگرام کمیته</h3><p>پست‌های عمومی کانال، همراه با متن و تصویر، در این قسمت نمایش داده می‌شوند.</p></div><a class="btn soft" href="https://t.me/SRC_NKUMS" target="_blank" rel="noopener">مشاهده کانال تلگرام ↗</a></div>
+<div id="telegramFeed" class="telegram-feed-grid"><div class="card telegram-loading">در حال دریافت آخرین مطالب کانال…</div></div>
+<div class="telegram-feed-foot" id="telegramFeedStatus">منبع: کانال رسمی کمیته تحقیقات و فناوری دانشجویی</div>
+</div></section>
 <section id="calendar"><div class="wrap">
  <div class="section-head"><div><div class="kicker">برنامه‌ریزی و مرور رویدادها</div><h2>تقویم برگزاری برنامه‌ها</h2></div><p>ببینید چه برنامه‌هایی برگزار شده و چه رویدادهایی در پیش است.</p></div>
  <div class="calendar-layout">
@@ -561,6 +568,55 @@ $('#backupData').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{t
 $('#restoreData').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported.members||!imported.courses)throw new Error();db=imported;db.gallery=db.gallery||[];db.calendar=db.calendar||[];persist();refreshPublic();toast('پشتیبان بازیابی شد.')}catch(err){alert('فایل پشتیبان معتبر نیست.')}e.target.value=''});
 $('#resetDemo').onclick=()=>{if(confirm('محتوای اولیه نمایشی جایگزین اطلاعات فعلی شود؟ درخواست‌های عضویت حفظ می‌شوند.')){const oldMembers=db.members,oldEligible=db.eligible;db=collectInitial();db.members=oldMembers;db.eligible=oldEligible;persist();refreshPublic();toast('محتوای اولیه بازگردانی شد.')}};
 refreshAdmin();refreshPublic();renderCalendar();
+
+// دریافت و نمایش خودکار آخرین پست‌های کانال تلگرام از فایل JSON
+async function loadTelegramFeed(){
+  const container = $('#telegramFeed');
+  const status = $('#telegramFeedStatus');
+  if(!container) return;
+  const safeUrl = value => {
+    try {
+      const u = new URL(String(value || ''), window.location.href);
+      return ['https:'].includes(u.protocol) ? u.href : '';
+    } catch(e) { return ''; }
+  };
+  try {
+    const response = await fetch('./telegram-feed.json?v=' + Date.now(), {cache:'no-store'});
+    if(!response.ok) throw new Error('HTTP ' + response.status);
+    const feed = await response.json();
+    const items = Array.isArray(feed.items) ? feed.items : [];
+    if(!items.length){
+      container.innerHTML = '<div class="telegram-empty">هنوز پستی برای نمایش دریافت نشده است. لطفاً کمی بعد دوباره مراجعه کنید.</div>';
+    } else {
+      container.innerHTML = items.map(item => {
+        const title = safe(item.title || 'پست کانال کمیته');
+        const description = safe(item.description || '');
+        const date = safe(item.date || '');
+        const link = safeUrl(item.link);
+        const image = safeUrl(item.image);
+        return `<article class="telegram-post">
+          ${image ? `<a class="telegram-post-media" href="${image}" target="_blank" rel="noopener"><img src="${image}" alt="${title}" loading="lazy"></a>` : ''}
+          <div class="telegram-post-body">
+            ${date ? `<div class="telegram-post-date">${date}</div>` : ''}
+            <h4 class="telegram-post-title">${title}</h4>
+            ${description ? `<div class="telegram-post-text">${description}</div>` : ''}
+            ${link ? `<a class="telegram-post-link" href="${link}" target="_blank" rel="noopener">مشاهده پست در تلگرام ↗</a>` : ''}
+          </div>
+        </article>`;
+      }).join('');
+    }
+    if(status){
+      const updated = safe(feed.updated_at || '');
+      status.textContent = updated ? `آخرین به‌روزرسانی: ${updated} | منبع: کانال رسمی کمیته تحقیقات و فناوری دانشجویی` : 'منبع: کانال رسمی کمیته تحقیقات و فناوری دانشجویی';
+    }
+  } catch(error) {
+    container.innerHTML = '<div class="telegram-empty">در حال حاضر دریافت مطالب کانال ممکن نیست. لطفاً بعداً دوباره تلاش کنید.</div>';
+    if(status) status.textContent = 'ارتباط با فهرست مطالب تلگرام برقرار نشد.';
+    console.error('Telegram feed error:', error);
+  }
+}
+
+loadTelegramFeed();
 
 </script>
 </body></html>
