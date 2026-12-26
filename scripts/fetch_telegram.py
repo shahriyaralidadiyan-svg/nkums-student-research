@@ -1,138 +1,180 @@
 
 #!/usr/bin/env python3
-"""Fetch public Telegram channel posts and write a JSON feed."""
+"""Fetch Telegram channel posts and save text, images and videos to JSON."""
 
 import datetime as dt
 import html
 import json
 import re
 import urllib.request
-from html.parser import HTMLParser
+import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import urlparse
 
-CHANNEL = "SRC_NKUMS"
-PAGE_URL = f"https://t.me/s/{CHANNEL}"
+FEED_URL = "https://rsshub.app/telegram/channel/SRC_NKUMS"
 OUT = Path("telegram-feed.json")
 
+NS = {
+    "content": "http://purl.org/rss/1.0/modules/content/",
+    "media": "http://search.yahoo.com/mrss/",
+    "dc": "http://purl.org/dc/elements/1.1/",
+}
 
-class MessageParser(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.post = {
-            "title": "",
-            "description": "",
-            "link": "",
-            "image": "",
-            "date": ""
-        }
-        self.text_depth = 0
-        self.text_parts = []
-        self.found_text = False
 
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        classes = attrs.get("class", "")
+def text_of(node, path):
+    el = node.find(path, NS)
+    return (el.text or "").strip() if el is not None else ""
 
-        if tag == "div" and "tgme_widget_message" in classes.split():
-            post_id = attrs.get("data-post", "")
-            if post_id:
-                self.post["link"] = "https://t.me/" + post_id
 
-        if tag == "time":
-            self.post["date"] = attrs.get("datetime", "")
+def safe_url(url):
+    url = html.unescape((url or "").strip())
+    if not url:
+        return ""
+    if url.startswith("//"):
+        url = "https:" + url
+    return url if urlparse(url).scheme == "https" else ""
 
-        if tag == "div" and "tgme_widget_message_text" in classes.split():
-            self.text_depth = 1
-            self.found_text = True
-        elif self.text_depth and tag == "div":
-            self.text_depth += 1
 
-        if tag == "div" and (
-            "tgme_widget_message_photo_wrap" in classes.split()
-            or "tgme_widget_message_video_thumb" in classes.split()
-        ):
-            style = attrs.get("style", "")
-            match = re.search(
-                r"background-image\s*:\s*url\(['\"]?(.*?)['\"]?\)",
-                style,
-                re.I
-            )
-            if match and not self.post["image"]:
-                self.post["image"] = html.unescape(match.group(1))
+def clean_html(value):
+    value = html.unescape(value or "")
+    value = re.sub(r"(?is)<(script|style).*?>.*?</\1>", " ", value)
+    value = re.sub(r"(?i)<br\s*/?>|</p>|</div>", "\n", value)
+    value = re.sub(r"<[^>]+>", " ", value)
+    value = re.sub(r"[ \t]+", " ", value)
+    value = re.sub(r"\n\s*\n+", "\n", value)
+    return value.strip()
 
-        if tag == "img" and not self.post["image"]:
-            src = attrs.get("src", "")
-            if src.startswith("https://"):
-                self.post["image"] = src
 
-    def handle_endtag(self, tag):
-        if tag == "div" and self.text_depth:
-            self.text_depth -= 1
+def add_media(media, media_type, url):
+    url = safe_url(url)
+    if not url:
+        return
 
-    def handle_data(self, data):
-        if self.text_depth:
-            value = data.strip()
-            if value:
-                self.text_parts.append(value)
+    if not any(item["url"] == url for item in media):
+        media.append({
+            "type": media_type,
+            "url": url
+        })
 
-    def result(self):
-        description = " ".join(self.text_parts)
-        description = re.sub(r"\s+", " ", description).strip()
 
-        self.post["description"] = description
-        self.post["title"] = (
-            description[:110] if description else "پست کانال کمیته"
-        )
+def extract_media(item, description_html):
+    media = []
 
-        return self.post
+    # Images and videos in RSS enclosures
+    for enclosure in item.findall("enclosure"):
+        url = enclosure.attrib.get("url", "")
+        mime = enclosure.attrib.get("type", "").lower()
+
+        if mime.startswith("video/"):
+            add_media(media, "video", url)
+        elif mime.startswith("image/"):
+            add_media(media, "image", url)
+
+    # Media RSS content
+    for element in item.findall("media:content", NS):
+        url = element.attrib.get("url", "")
+        mime = element.attrib.get("type", "").lower()
+        medium = element.attrib.get("medium", "").lower()
+
+        if medium == "video" or mime.startswith("video/"):
+            add_media(media, "video", url)
+        elif medium == "image" or mime.startswith("image/") or not mime:
+            add_media(media, "image", url)
+
+    # Images and videos embedded in HTML
+    for match in re.findall(
+        r'<img[^>]+src=["\']([^"\']+)',
+        description_html,
+        re.I
+    ):
+        add_media(media, "image", match)
+
+    for match in re.findall(
+        r'<video[^>]+src=["\']([^"\']+)',
+        description_html,
+        re.I
+    ):
+        add_media(media, "video", match)
+
+    for match in re.findall(
+        r'<source[^>]+src=["\']([^"\']+)',
+        description_html,
+        re.I
+    ):
+        url = match
+        if re.search(r"\.(mp4|webm|mov)(\?|$)", url, re.I):
+            add_media(media, "video", url)
+
+    # Direct video links
+    for match in re.findall(
+        r'https?://[^\s"\'<>]+\.(?:mp4|webm|mov)(?:\?[^\s"\'<>]*)?',
+        description_html,
+        re.I
+    ):
+        add_media(media, "video", match)
+
+    return media
 
 
 def main():
     request = urllib.request.Request(
-        PAGE_URL,
+        FEED_URL,
         headers={
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 Chrome/120.0 Safari/537.36"
-            ),
-            "Accept-Language": "en-US,en;q=0.9"
+            "User-Agent": "NKUMS-Student-Research-Site/1.0"
         }
     )
 
     with urllib.request.urlopen(request, timeout=45) as response:
-        page = response.read().decode("utf-8", errors="replace")
+        raw = response.read()
 
-    starts = [
-        match.start()
-        for match in re.finditer(
-            r'<div[^>]+class="[^"]*tgme_widget_message_wrap',
-            page
-        )
-    ]
+    root = ET.fromstring(raw)
+    channel = root.find("channel")
+
+    if channel is None:
+        raise RuntimeError("RSS response has no channel element")
 
     items = []
 
-    for index, start in enumerate(starts):
-        end = starts[index + 1] if index + 1 < len(starts) else len(page)
-        chunk = page[start:end]
+    for item in channel.findall("item")[:30]:
+        title = clean_html(text_of(item, "title"))
+        link = safe_url(text_of(item, "link"))
 
-        parser = MessageParser()
-        parser.feed(chunk)
-        item = parser.result()
+        description_html = (
+            text_of(item, "content:encoded")
+            or text_of(item, "description")
+        )
 
-        if item["link"] and (
-            item["description"] or item["image"]
-        ):
-            items.append(item)
+        description = clean_html(description_html)
+        media = extract_media(item, description_html)
 
-    unique = {}
-    for item in items:
-        unique[item["link"]] = item
+        date = text_of(item, "pubDate")
+        if not date:
+            date = text_of(item, "dc:date")
 
-    items = list(unique.values())[-30:][::-1]
+        if title or description or media:
+            images = [
+                m["url"] for m in media
+                if m["type"] == "image"
+            ]
+
+            videos = [
+                m["url"] for m in media
+                if m["type"] == "video"
+            ]
+
+            items.append({
+                "title": title or "پست کانال کمیته",
+                "description": description,
+                "link": link,
+                "image": images[0] if images else "",
+                "images": images,
+                "videos": videos,
+                "media": media,
+                "date": date
+            })
 
     payload = {
-        "channel": CHANNEL,
+        "channel": "SRC_NKUMS",
         "updated_at": dt.datetime.now(
             dt.timezone.utc
         ).strftime("%Y-%m-%d %H:%M UTC"),
@@ -146,10 +188,11 @@ def main():
 
     print(f"Successfully saved {len(items)} Telegram posts.")
 
-    if not items:
-        raise RuntimeError(
-            "No Telegram posts were found. Check the public channel page."
-        )
+    image_count = sum(len(post["images"]) for post in items)
+    video_count = sum(len(post["videos"]) for post in items)
+
+    print(f"Images found: {image_count}")
+    print(f"Videos found: {video_count}")
 
 
 if __name__ == "__main__":
