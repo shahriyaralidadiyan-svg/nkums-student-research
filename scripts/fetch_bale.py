@@ -153,20 +153,13 @@ def main():
     if not isinstance(posts, list):
         posts = []
 
-    existing = {
-        str(post.get("id")): post
-        for post in posts
-        if post.get("id") is not None
-    }
-
-    offset_data = load_json(OFFSET_FILE, {"offset": 0})
-    offset = int(offset_data.get("offset", 0))
-
     updates = api("getUpdates", {
         "offset": offset,
         "timeout": 0,
         "limit": 100,
         "allowed_updates": [
+            "message",
+            "edited_message",
             "channel_post",
             "edited_channel_post"
         ]
@@ -174,6 +167,42 @@ def main():
 
     newest_offset = offset
     imported = 0
+
+    for update in updates:
+        update_id = int(update.get("update_id", 0))
+        newest_offset = max(newest_offset, update_id + 1)
+
+        message = (
+            update.get("channel_post")
+            or update.get("edited_channel_post")
+            or update.get("message")
+            or update.get("edited_message")
+        )
+
+        if not message:
+            continue
+
+        chat = message.get("chat", {})
+        username = str(
+            chat.get("username", "")
+        ).lstrip("@").lower()
+        chat_type = str(chat.get("type", "")).lower()
+
+        if username and username != CHANNEL.lower():
+            continue
+
+        if chat_type and chat_type != "channel":
+            continue
+
+        if not username and chat_type != "channel":
+            continue
+
+        message_id = message.get("message_id")
+        if message_id is None:
+            continue
+
+        post_id = str(message_id)
+
 
     for update in updates:
         update_id = int(update.get("update_id", 0))
