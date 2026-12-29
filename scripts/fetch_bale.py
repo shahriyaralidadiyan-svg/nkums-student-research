@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 
 # ==========================================
-# تنظیمات اصلی
+# MAIN SETTINGS
 # ==========================================
 
 TOKEN = os.environ.get("BALE_BOT_TOKEN", "").strip()
@@ -25,17 +25,17 @@ MEDIA_DIR = ROOT / "bale-media"
 CHANNEL = "SRC_NKUMS"
 CHANNEL_URL = "https://ble.ir/SRC_NKUMS"
 
+CHANNEL_ID = 5085541403
+
 
 if not TOKEN:
-    raise RuntimeError(
-        "BALE_BOT_TOKEN is not configured"
-    )
+    raise RuntimeError("BALE_BOT_TOKEN is not configured")
 
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # ==========================================
-# ارتباط با API بله
+# BALE API
 # ==========================================
 
 def api(method, params=None):
@@ -74,7 +74,7 @@ def api(method, params=None):
 
 
 # ==========================================
-# دانلود فایل‌های رسانه‌ای
+# MEDIA DOWNLOAD
 # ==========================================
 
 def download_media(file_id, post_id):
@@ -132,7 +132,7 @@ def download_media(file_id, post_id):
 
 
 # ==========================================
-# خواندن و ذخیره اطلاعات JSON
+# JSON FILES
 # ==========================================
 
 def load_json(path, default):
@@ -167,7 +167,7 @@ def save_json(path, data):
 
 
 # ==========================================
-# شناسایی و دریافت تصاویر و ویدئوها
+# EXTRACT MEDIA
 # ==========================================
 
 def extract_media(message, post_id):
@@ -225,14 +225,12 @@ def extract_media(message, post_id):
 
 
 # ==========================================
-# تابع اصلی دریافت پست‌های کانال
+# MAIN SYNCHRONIZATION
 # ==========================================
 
 def main():
 
     print("Starting Bale channel synchronization...")
-
-    # خواندن آرشیو قبلی
 
     feed = load_json(
         FEED_FILE,
@@ -249,15 +247,11 @@ def main():
     if not isinstance(posts, list):
         posts = []
 
-    # ساخت فهرست پست‌های قبلی برای جلوگیری از تکرار
-
     existing = {
         str(post.get("id")): post
         for post in posts
         if post.get("id") is not None
     }
-
-    # خواندن آخرین شناسه دریافت‌شده
 
     offset_data = load_json(
         OFFSET_FILE,
@@ -270,7 +264,7 @@ def main():
 
     print(f"Current offset: {offset}")
 
-    # دریافت پیام‌های جدید
+    # Request updates from Bale
 
     updates = api(
         "getUpdates",
@@ -287,6 +281,19 @@ def main():
         }
     ) or []
 
+    # DEBUG: SHOW RAW API RESPONSE
+
+    print("================================")
+    print("RAW BALE UPDATES:")
+    print(
+        json.dumps(
+            updates,
+            ensure_ascii=False,
+            indent=2
+        )
+    )
+    print("================================")
+
     newest_offset = offset
 
     imported = 0
@@ -294,7 +301,7 @@ def main():
 
     print(f"Received updates: {len(updates)}")
 
-    # پردازش پیام‌های دریافتی
+    # Process updates
 
     for update in updates:
 
@@ -328,9 +335,15 @@ def main():
             chat.get("type", "")
         ).lower()
 
-        # فقط پیام‌های کانال موردنظر ذخیره شوند
+        chat_id = str(chat.get("id", ""))
+
+        # Accept only the committee channel
 
         if username and username != CHANNEL.lower():
+            skipped += 1
+            continue
+
+        if chat_id and chat_id != str(CHANNEL_ID):
             skipped += 1
             continue
 
@@ -338,7 +351,7 @@ def main():
             skipped += 1
             continue
 
-        if not username and chat_type != "channel":
+        if not username and not chat_id:
             skipped += 1
             continue
 
@@ -352,22 +365,16 @@ def main():
 
         old = existing.get(post_id, {})
 
-        # دریافت متن پیام
-
         post_text = (
             message.get("text")
             or message.get("caption")
             or ""
         )
 
-        # دریافت فایل‌های رسانه‌ای
-
         media = extract_media(
             message,
             post_id
         )
-
-        # حفظ رسانه‌های قبلی هنگام ویرایش پیام
 
         if not media and old.get("media"):
             media = old["media"]
@@ -377,8 +384,6 @@ def main():
             for item in media
             if item.get("type") == "photo"
         ]
-
-        # تبدیل تاریخ پیام
 
         timestamp = message.get("date")
 
@@ -397,8 +402,6 @@ def main():
                     timezone.utc
                 ).isoformat()
             )
-
-        # ساخت اطلاعات پست
 
         post = {
             "id": post_id,
@@ -431,7 +434,7 @@ def main():
 
         print(f"Processed post: {post_id}")
 
-    # مرتب‌سازی پست‌ها بر اساس تاریخ
+    # Sort posts
 
     feed["posts"] = sorted(
         existing.values(),
@@ -445,52 +448,32 @@ def main():
         timezone.utc
     ).isoformat()
 
-    # ذخیره آرشیو
+    # Save archive
 
     save_json(
         FEED_FILE,
         feed
     )
 
-    # ذخیره آخرین offset
-
     save_json(
         OFFSET_FILE,
         {"offset": newest_offset}
     )
 
-    # نمایش گزارش اجرا
+    # Final report
 
     print("--------------------------------")
 
-    print(
-        f"Received updates: {len(updates)}"
-    )
-
-    print(
-        f"New posts: {imported}"
-    )
-
-    print(
-        f"Skipped updates: {skipped}"
-    )
-
-    print(
-        f"Total archived posts: {len(feed['posts'])}"
-    )
-
-    print(
-        f"Next offset: {newest_offset}"
-    )
+    print(f"Received updates: {len(updates)}")
+    print(f"New posts: {imported}")
+    print(f"Skipped updates: {skipped}")
+    print(f"Total archived posts: {len(feed['posts'])}")
+    print(f"Next offset: {newest_offset}")
 
     print("--------------------------------")
 
     print("Bale synchronization finished.")
 
-
-# ==========================================
-# اجرای برنامه
-# ==========================================
 
 if __name__ == "__main__":
     main()
