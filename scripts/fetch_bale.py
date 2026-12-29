@@ -152,7 +152,8 @@ def main():
     posts = feed.get("posts", [])
     if not isinstance(posts, list):
         posts = []
-
+offset_data = load_json(OFFSET_FILE, {"offset": 0})
+offset = int(offset_data.get("offset", 0))
     updates = api("getUpdates", {
         "offset": offset,
         "timeout": 0,
