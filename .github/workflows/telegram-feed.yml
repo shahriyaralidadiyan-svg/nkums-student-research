@@ -1,4 +1,5 @@
-name: Sync Telegram channel feed
+
+name: Sync Telegram and publish to Bale
 
 on:
   schedule:
@@ -10,28 +11,39 @@ permissions:
 
 concurrency:
   group: telegram-feed-sync
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   sync:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.x'
-      - name: Fetch posts and mirror media locally
+
+      - name: Fetch Telegram posts and media
         run: python scripts/fetch_telegram.py
-      - name: Commit feed and mirrored media when changed
+
+      - name: Publish new Telegram posts to Bale
+        env:
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
+        run: python scripts/publish_telegram_to_bale.py
+
+      - name: Commit updated archive and publishing state
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add telegram-feed.json media/telegram/
+
+          git add -A
+
           if ! git diff --cached --quiet; then
-            git commit -m "Mirror Telegram media for public site"
+            git commit -m "Sync Telegram archive and Bale publishing"
             git push
           else
-            echo "Telegram feed and media have no changes"
+            echo "No changes to commit"
           fi
