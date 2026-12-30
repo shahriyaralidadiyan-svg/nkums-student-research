@@ -373,6 +373,16 @@ html[data-theme="dark"] body .workshop-modal-box h3{color:#f1f6ff!important}
 html[data-theme="dark"] body .workshop-modal-caption,
 html[data-theme="dark"] body .workshop-modal-date{color:#bdcbe0!important}
 
+
+/* Improve contrast in the roadmap section in light mode */
+html:not([data-theme="dark"]) body .roadmap{background:#fff!important;color:#19243b!important}
+html:not([data-theme="dark"]) body .roadmap .section-head h2{color:#101e43!important}
+html:not([data-theme="dark"]) body .roadmap .section-head p{color:#526078!important}
+html:not([data-theme="dark"]) body .roadmap .kicker{color:#168d94!important}
+html:not([data-theme="dark"]) body .roadmap .step{background:#fbfcfe!important;border-color:#dce3ed!important;color:#19243b!important}
+html:not([data-theme="dark"]) body .roadmap .step b{color:#14264a!important}
+html:not([data-theme="dark"]) body .roadmap .step p{color:#5b687d!important}
+
 </style>
 </head>
 <body>
@@ -867,14 +877,12 @@ function renderCalendar(){
  }
  $('#calendarDays').innerHTML=cells;
  const selected=calendarSelectedDate||null;
- let events=allCalendarEvents.filter(e=>{
-  const d=parseISO(e.date);return d.getFullYear()===y&&d.getMonth()===m&&(!selected||e.date===selected);
- });
+ let events=selected?allCalendarEvents.filter(e=>e.date===selected):[];
  if(calendarFilter==='upcoming')events=events.filter(e=>eventState(e)!=='past');
  if(calendarFilter==='past')events=events.filter(e=>eventState(e)==='past');
  events.sort((a,b)=>a.date.localeCompare(b.date));
- $('#calendarSelectedTitle').textContent=selected?`برنامه‌های ${faDate(selected)}`:'رویدادهای این ماه';
- $('#calendarEventList').innerHTML=events.length?events.map(e=>{
+ $('#calendarSelectedTitle').textContent=selected?`برنامه‌های ${faDate(selected)}`:'جزئیات رویدادها';
+ $('#calendarEventList').innerHTML=!selected?'<div class="calendar-empty">برای مشاهده رویدادها، ابتدا روی یکی از روزهای تقویم کلیک کنید.</div>':events.length?events.map(e=>{
   const state=eventState(e),past=state==='past';
   return `<article class="calendar-event ${past?'past':''}"><h4>${safe(e.title)}</h4><p>📅 ${faDate(e.date)}${e.time?' · ⏰ '+safe(e.time):''}<br>${safe(e.category||'رویداد')}${e.location?' · 📍 '+safe(e.location):''}${e.source==='telegram'?' · واردشده از آرشیو تلگرام':''}</p>${e.image?`<a href="${safe(e.image)}" target="_blank" rel="noopener"><img class="calendar-poster" src="${safe(e.image)}" alt="پوستر ${safe(e.title)}" loading="lazy"></a>`:''}${e.desc?`<p style="margin-top:5px;white-space:pre-line">${safe(e.desc)}</p>`:''}<span class="event-status">${state==='past'?'برگزار شده':state==='today'?'امروز برگزار می‌شود':'در انتظار برگزاری'}</span>${e.url||e.joinUrl?`<div class="calendar-event-links">${e.joinUrl?`<a href="${safe(e.joinUrl)}" target="_blank" rel="noopener">لینک شرکت / ثبت‌نام ↗</a>`:''}${e.url?`<a href="${safe(e.url)}" target="_blank" rel="noopener">مشاهده پست اصلی ↗</a>`:''}</div>`:''}</article>`;
  }).join(''):'<div class="calendar-empty">برای این روز یا ماه برنامه‌ای ثبت نشده است. برای دیدن جزئیات، روی روزهای علامت‌دار تقویم بزنید.</div>';
