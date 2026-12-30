@@ -6,8 +6,8 @@ import json
 import mimetypes
 import os
 import re
+import hashlib
 import urllib.request
-import urllib.error
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,10 +26,13 @@ def api_json(method, payload):
         data=data,
         headers={"Content-Type": "application/json"},
     )
+
     with urllib.request.urlopen(req, timeout=60) as response:
         result = json.loads(response.read().decode("utf-8"))
+
     if not result.get("ok", False):
         raise RuntimeError(f"Bale {method} failed: {result}")
+
     return result
 
 
@@ -39,10 +42,12 @@ def api_file(method, field, file_path, caption=""):
     boundary = "----NKUMSBALEUPLOADBOUNDARY"
 
     fields = {"chat_id": CHANNEL}
+
     if caption:
         fields["caption"] = caption
 
     chunks = []
+
     for key, value in fields.items():
         chunks.extend([
             f"--{boundary}\r\n".encode(),
@@ -63,7 +68,9 @@ def api_file(method, field, file_path, caption=""):
     req = urllib.request.Request(
         API + method,
         data=b"".join(chunks),
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        headers={
+            "Content-Type": f"multipart/form-data; boundary={boundary}"
+        },
     )
 
     with urllib.request.urlopen(req, timeout=120) as response:
@@ -76,24 +83,32 @@ def api_file(method, field, file_path, caption=""):
 def post_id(post):
     link = post.get("link", "")
     match = re.search(r"/(\d+)(?:$|[?#])", link)
+
     if match:
         return match.group(1)
-    return str(abs(hash(
-        post.get("title", "") + post.get("date", "") +
+
+    raw = (
+        post.get("title", "") +
+        post.get("date", "") +
         post.get("description", "")
-    )))
+    )
+
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
 def post_text(post):
     parts = []
+
     title = (post.get("title") or "").strip()
     description = (post.get("description") or "").strip()
     link = (post.get("link") or "").strip()
 
     if title:
         parts.append(title)
+
     if description and description != title:
         parts.append(description)
+
     if link:
         parts.append("مشاهده پست اصلی در تلگرام:\n" + link)
 
@@ -109,25 +124,78 @@ def media_path(url):
 
     if url.startswith("media/telegram/"):
         path = (ROOT / url).resolve()
+
         if path.is_file() and ROOT.resolve() in path.parents:
             return path
 
     return None
 
 
-def send_media(entry):
+def send_text(text):
+    text = (text or "").strip()
+
+    if not text:
+        return
+
+    # Split long messages into safe-sized chunks.
+    while text:
+        chunk = text[:4000]
+        text = text[4000:]
+
+        api_json("sendMessage", {
+            "chat_id": CHANNEL,
+            "text": chunk,
+        })
+
+
+def send_media(entry, caption=""):
     kind = entry.get("type", "image")
     path = media_path(entry.get("url", ""))
 
     if not path:
         raise RuntimeError(
-            "Media file is not available locally: " + str(entry.get("url", ""))
+            "Media file is not available locally: " +
+            str(entry.get("url", ""))
         )
 
     if kind == "video":
-        api_file("sendVideo", "video", path)
+        api_file("sendVideo", "video", path, caption)
     else:
-        api_file("sendPhoto", "photo", path)
+        api_file("sendPhoto", "photo", path, caption)
+
+
+def publish_post(post):
+    text = post_text(post)
+
+    media = post.get("media", [])
+
+    if not isinstance(media, list):
+        media = []
+
+    valid_media = [
+        entry for entry in media
+        if isinstance(entry, dict)
+    ]
+
+    # No media: publish the text as a normal message.
+    if not valid_media:
+        send_text(text)
+        return
+
+    # Put the text under the first photo/video.
+    # Bale captions are limited, so keep the remainder separately.
+    caption = text[:1000]
+    remaining_text = text[1000:]
+
+    for index, entry in enumerate(valid_media):
+        send_media(
+            entry,
+            caption if index == 0 else ""
+        )
+
+    # Publish any text exceeding the caption limit.
+    if remaining_text.strip():
+        send_text(remaining_text)
 
 
 def main():
@@ -143,9 +211,11 @@ def main():
     if STATE_FILE.exists():
         state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
         published = set(state.get("published_ids", []))
+
     else:
         # First run: register existing posts without sending old content.
         published = {post_id(p) for p in posts}
+
         STATE_FILE.write_text(
             json.dumps(
                 {"published_ids": sorted(published)},
@@ -154,13 +224,16 @@ def main():
             ),
             encoding="utf-8",
         )
+
         print("Initial setup complete. Existing posts will not be sent.")
         print("New Telegram posts will be published on the next run.")
         return
 
     new_posts = []
+
     for post in posts:
         pid = post_id(post)
+
         if pid not in published:
             new_posts.append((pid, post))
 
@@ -172,21 +245,10 @@ def main():
     for pid, post in new_posts:
         print(f"Publishing Telegram post {pid} to Bale...")
 
-        text = post_text(post)
-        api_json("sendMessage", {
-            "chat_id": CHANNEL,
-            "text": text[:4096],
-        })
-
-        media = post.get("media", [])
-        if not isinstance(media, list):
-            media = []
-
-        for entry in media:
-            if isinstance(entry, dict):
-                send_media(entry)
+        publish_post(post)
 
         published.add(pid)
+
         STATE_FILE.write_text(
             json.dumps(
                 {"published_ids": sorted(published)},
