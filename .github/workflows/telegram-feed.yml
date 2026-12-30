@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -43,6 +45,8 @@ jobs:
 
           if ! git diff --cached --quiet; then
             git commit -m "Sync Telegram archive and Bale publishing"
+
+            git pull --rebase origin main
             git push
           else
             echo "No changes to commit"
