@@ -1,39 +1,18 @@
 
 #!/usr/bin/env python3
-"""Archive public SRC_NKUMS Telegram posts and media into JSON.
-
-Uses several public RSSHub instances because a single public instance may
-occasionally reject GitHub Actions requests (for example with HTTP 403).
-Existing archive entries are retained; a failed fetch never overwrites them.
-"""
-
-from __future__ import annotations
+"""Fetch Telegram channel posts and save text, images and videos to JSON."""
 
 import datetime as dt
-import email.utils
 import html
 import json
 import re
-import time
-import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
-from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 
-CHANNEL = "SRC_NKUMS"
-ARCHIVE_FROM = dt.date(2026, 8, 23)
-MAX_ITEMS = 5000
+FEED_URL = "https://rsshub.app/telegram/channel/SRC_NKUMS"
 OUT = Path("telegram-feed.json")
-
-FEED_BASES = (
-    "https://rsshub.app",
-    "https://rsshub.rssforever.com",
-    "https://hub.slarker.me",
-    "https://rsshub.pseudoyu.com",
-    "https://rsshub.rss.tips",
-)
 
 NS = {
     "content": "http://purl.org/rss/1.0/modules/content/",
@@ -41,620 +20,249 @@ NS = {
     "dc": "http://purl.org/dc/elements/1.1/",
 }
 
-USER_AGENT = (
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36 "
-    "NKUMS-Student-Research/2.1"
-)
+
+def text_of(node, path):
+    el = node.find(path, NS)
+    return (el.text or "").strip() if el is not None else ""
 
 
-class MediaHTMLParser(HTMLParser):
-    """Extract media URLs from HTML while preserving their document order."""
-
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.media = []
-
-    def handle_starttag(self, tag, attrs):
-        values = {
-            key.lower(): (value or "")
-            for key, value in attrs
-        }
-
-        if tag.lower() == "img":
-            for key in ("src", "data-src", "data-original"):
-                if values.get(key):
-                    add_media(self.media, "image", values[key])
-
-            srcset = values.get("srcset", "")
-            if srcset:
-                for entry in srcset.split(","):
-                    candidate = entry.strip().split()
-                    if candidate:
-                        add_media(
-                            self.media,
-                            "image",
-                            candidate[0]
-                        )
-
-        elif tag.lower() in ("video", "source"):
-            src = values.get("src", "")
-            if src:
-                add_media(self.media, "video", src)
-
-
-def safe_url(value):
-    value = html.unescape((value or "").strip())
-
-    if value.startswith("//"):
-        value = "https:" + value
-
-    try:
-        parsed = urlparse(value)
-        return (
-            value
-            if parsed.scheme == "https" and parsed.netloc
-            else ""
-        )
-    except ValueError:
+def safe_url(url):
+    url = html.unescape((url or "").strip())
+    if not url:
         return ""
+    if url.startswith("//"):
+        url = "https:" + url
+    return url if urlparse(url).scheme == "https" else ""
 
 
 def clean_html(value):
     value = html.unescape(value or "")
-
-    value = re.sub(
-        r"(?is)<(script|style).*?>.*?</\1>",
-        " ",
-        value
-    )
-
-    value = re.sub(
-        r"(?i)<br\s*/?>|</p>|</div>|</li>",
-        "\n",
-        value
-    )
-
-    value = re.sub(r"(?is)<[^>]+>", " ", value)
+    value = re.sub(r"(?is)<(script|style).*?>.*?</\1>", " ", value)
+    value = re.sub(r"(?i)<br\s*/?>|</p>|</div>", "\n", value)
+    value = re.sub(r"<[^>]+>", " ", value)
     value = re.sub(r"[ \t]+", " ", value)
     value = re.sub(r"\n\s*\n+", "\n", value)
-
     return value.strip()
 
 
-def parse_date(value):
-    value = (value or "").strip()
+def add_media(media, media_type, url):
+    url = safe_url(url)
+    if not url:
+        return
 
-    if not value:
-        return ""
-
-    try:
-        parsed = dt.datetime.fromisoformat(
-            value.replace("Z", "+00:00")
-        )
-    except ValueError:
-        try:
-            parsed = email.utils.parsedate_to_datetime(value)
-        except (TypeError, ValueError, OverflowError):
-            return ""
-
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=dt.timezone.utc)
-
-    return parsed.astimezone(
-        dt.timezone.utc
-    ).date().isoformat()
-
-
-def text_of(node, path):
-    found = node.find(path, NS)
-
-    if found is None:
-        return ""
-
-    return "".join(found.itertext()).strip()
-
-
-def add_media(target, kind, value):
-    url = safe_url(value)
-
-    if url and not any(
-        entry["url"] == url for entry in target
-    ):
-        target.append({
-            "type": kind,
+    if not any(item["url"] == url for item in media):
+        media.append({
+            "type": media_type,
             "url": url
         })
 
 
-def extract_media(item, source_html):
+def extract_media(item, description_html):
     media = []
 
-    # RSS enclosures
+    # Images and videos in RSS enclosures
     for enclosure in item.findall("enclosure"):
-        mime = enclosure.attrib.get(
-            "type", ""
-        ).lower()
-
         url = enclosure.attrib.get("url", "")
+        mime = enclosure.attrib.get("type", "").lower()
 
         if mime.startswith("video/"):
             add_media(media, "video", url)
-
         elif mime.startswith("image/"):
             add_media(media, "image", url)
 
-        elif url:
-            if re.search(
-                r"\.(mp4|webm|mov)(?:\?|$)",
-                url,
-                re.I
-            ):
-                add_media(media, "video", url)
-            else:
-                add_media(media, "image", url)
-
-    # Media RSS content and thumbnails
-    for element in (
-        item.findall("media:content", NS)
-        + item.findall("media:thumbnail", NS)
-    ):
-        mime = element.attrib.get(
-            "type", ""
-        ).lower()
-
-        medium = element.attrib.get(
-            "medium", ""
-        ).lower()
-
+    # Media RSS content, including content nested in media:group.
+    for element in item.findall(".//media:content", NS):
         url = element.attrib.get("url", "")
-
-        if (
-            medium == "video"
-            or mime.startswith("video/")
-            or re.search(
-                r"\.(mp4|webm|mov)(?:\?|$)",
-                url,
-                re.I
-            )
-        ):
+        mime = element.attrib.get("type", "").lower()
+        medium = element.attrib.get("medium", "").lower()
+        if medium == "video" or mime.startswith("video/"):
             add_media(media, "video", url)
-
-        elif (
-            medium == "image"
-            or mime.startswith("image/")
-            or element.tag.endswith("thumbnail")
-        ):
+        elif medium == "image" or mime.startswith("image/") or not mime:
             add_media(media, "image", url)
 
-    # Media embedded in HTML
-    parser = MediaHTMLParser()
+    # RSS image thumbnails are useful when the full image is not exposed.
+    for element in item.findall(".//media:thumbnail", NS):
+        add_media(media, "image", element.attrib.get("url", ""))
 
-    try:
-        parser.feed(source_html or "")
+    # Images embedded in HTML. Telegram/RSS feeds may use src, data-src,
+    # data-original, or CSS background-image depending on the feed version.
+    for match in re.findall(
+        r'<(?:img|source)[^>]+(?:src|data-src|data-original)=["\']([^"\']+)',
+        description_html,
+        re.I
+    ):
+        add_media(media, "image", match)
+    for match in re.findall(
+        r'background-image\s*:\s*url\(["\']?([^"\')]+)',
+        description_html,
+        re.I
+    ):
+        add_media(media, "image", match)
 
-        for entry in parser.media:
-            add_media(
-                media,
-                entry["type"],
-                entry["url"]
-            )
+    for match in re.findall(
+        r'<video[^>]+src=["\']([^"\']+)',
+        description_html,
+        re.I
+    ):
+        add_media(media, "video", match)
 
-    except Exception as exc:
-        print(
-            "Warning: could not fully parse media HTML:",
-            exc
-        )
+    for match in re.findall(
+        r'<source[^>]+src=["\']([^"\']+)',
+        description_html,
+        re.I
+    ):
+        url = match
+        if re.search(r"\.(mp4|webm|mov)(\?|$)", url, re.I):
+            add_media(media, "video", url)
 
     # Direct video links
     for match in re.findall(
-        r"https://[^\s\"'<>]+?\.(?:mp4|webm|mov)"
-        r"(?:\?[^\s\"'<>]*)?",
-        source_html or "",
+        r'https?://[^\s"\'<>]+\.(?:mp4|webm|mov)(?:\?[^\s"\'<>]*)?',
+        description_html,
         re.I
     ):
-        add_media(
-            media,
-            "video",
-            match.rstrip(".,);]")
-        )
+        add_media(media, "video", match)
 
     return media
 
 
-def fetch_feed():
-    errors = []
 
-    headers = {
-        "User-Agent": USER_AGENT,
-        "Accept": (
-            "application/rss+xml, application/xml, "
-            "text/xml;q=0.9, */*;q=0.8"
-        ),
-        "Accept-Language": "en-US,en;q=0.9",
-        "Cache-Control": "no-cache",
-    }
-
-    for base in FEED_BASES:
-        url = (
-            f"{base}/telegram/channel/"
-            f"{CHANNEL}?limit=100"
-        )
-
-        for attempt in range(1, 3):
-            request = urllib.request.Request(
-                url,
-                headers=headers
-            )
-
-            try:
-                with urllib.request.urlopen(
-                    request,
-                    timeout=45
-                ) as response:
-                    raw = response.read()
-
-                root = ET.fromstring(raw)
-                channel = root.find("channel")
-
-                if channel is None:
-                    raise RuntimeError(
-                        "RSS response has no channel element"
-                    )
-
-                print("Feed source selected:", base)
-
-                return root, base
-
-            except urllib.error.HTTPError as exc:
-                message = (
-                    f"{base}: HTTP "
-                    f"{exc.code} {exc.reason}"
-                )
-
-                errors.append(message)
-                print(
-                    f"Feed attempt {attempt}/2 failed:",
-                    message
-                )
-
-                if exc.code in (403, 404, 410):
-                    break
-
-                if exc.code not in (
-                    408, 425, 429,
-                    500, 502, 503, 504
-                ):
-                    break
-
-            except (
-                urllib.error.URLError,
-                TimeoutError,
-                ET.ParseError,
-                OSError,
-                RuntimeError
-            ) as exc:
-                message = (
-                    f"{base}: "
-                    f"{type(exc).__name__}: {exc}"
-                )
-
-                errors.append(message)
-                print(
-                    f"Feed attempt {attempt}/2 failed:",
-                    message
-                )
-
-            if attempt < 2:
-                time.sleep(3 * attempt)
-
-    details = "\n - ".join(errors[-10:])
-
-    raise RuntimeError(
-        "دریافت فید تلگرام از همه منابع عمومی ناموفق بود. "
-        "آرشیو قبلی دست‌نخورده باقی ماند.\n - "
-        + details
+def enrich_from_public_channel(items):
+    """Use Telegram's public web preview as a second source for post media."""
+    page_url = "https://t.me/s/SRC_NKUMS"
+    request = urllib.request.Request(
+        page_url,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; NKUMS-Site/1.0)"}
     )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            page = html.unescape(response.read().decode("utf-8", "replace"))
+    except Exception as exc:
+        print(f"Telegram public preview unavailable: {exc}")
+        return
 
+    # Telegram marks each public post with data-post="channel/post_id".
+    markers = list(re.finditer(r'data-post=["\']SRC_NKUMS/(\d+)["\']', page))
+    by_id = {}
+    for index, marker in enumerate(markers):
+        post_id = marker.group(1)
+        chunk_end = markers[index + 1].start() if index + 1 < len(markers) else len(page)
+        chunk = page[marker.start():chunk_end]
+        found = []
+        for match in re.findall(
+            r'(?:background-image\s*:\s*url\(["\']?|<img[^>]+(?:src|srcset)=["\'])(https://[^"\')\s,]+)',
+            chunk,
+            re.I
+        ):
+            found.append(match)
+        for match in re.findall(r'<video[^>]+src=["\'](https://[^"\']+)', chunk, re.I):
+            found.append("VIDEO:" + match)
+        by_id[post_id] = found
 
-def normalize_old(item):
-    date = parse_date(
-        str(
-            item.get("date")
-            or item.get("pubDate")
-            or item.get("isoDate")
-            or ""
-        )
-    )
-
-    if (
-        not date
-        or dt.date.fromisoformat(date) < ARCHIVE_FROM
-    ):
-        return None
-
-    link = safe_url(
-        str(item.get("link") or item.get("url") or "")
-    )
-
-    if not link:
-        return None
-
-    images = []
-
-    for value in item.get("images") or []:
-        url = safe_url(str(value))
-
-        if url and url not in images:
-            images.append(url)
-
-    first_image = safe_url(
-        str(item.get("image") or "")
-    )
-
-    if first_image and first_image not in images:
-        images.insert(0, first_image)
-
-    videos = []
-
-    for value in item.get("videos") or []:
-        url = safe_url(str(value))
-
-        if url and url not in videos:
-            videos.append(url)
-
-    old_media = (
-        item.get("media")
-        if isinstance(item.get("media"), list)
-        else []
-    )
-
-    for entry in old_media:
-        if not isinstance(entry, dict):
+    added = 0
+    for post in items:
+        match = re.search(r'/([0-9]+)(?:$|[?#])', post.get("link", ""))
+        if not match:
             continue
-
-        url = safe_url(
-            str(entry.get("url") or "")
-        )
-
-        kind = entry.get("type")
-
-        if url and kind == "image" and url not in images:
-            images.append(url)
-
-        elif url and kind == "video" and url not in videos:
-            videos.append(url)
-
-    return {
-        "id": str(
-            item.get("id")
-            or link.rsplit("/", 1)[-1]
-        ),
-        "title": clean_html(
-            str(item.get("title") or "پست کانال کمیته")
-        ),
-        "description": clean_html(
-            str(
-                item.get("description")
-                or item.get("content")
-                or ""
-            )
-        ),
-        "link": link,
-        "image": images[0] if images else "",
-        "images": images,
-        "videos": videos,
-        "media": (
-            [{"type": "image", "url": url} for url in images]
-            + [{"type": "video", "url": url} for url in videos]
-        ),
-        "date": date,
-    }
+        for url in by_id.get(match.group(1), []):
+            if url.startswith("VIDEO:"):
+                before = len(post["media"])
+                add_media(post["media"], "video", url[6:])
+            else:
+                before = len(post["media"])
+                add_media(post["media"], "image", url)
+            if len(post["media"]) > before:
+                added += 1
+    if added:
+        print(f"Additional media found in Telegram public preview: {added}")
 
 
-def fetch_items():
-    root, _source = fetch_feed()
+def main():
+    request = urllib.request.Request(
+        FEED_URL,
+        headers={
+            "User-Agent": "NKUMS-Student-Research-Site/1.0"
+        }
+    )
 
+    with urllib.request.urlopen(request, timeout=45) as response:
+        raw = response.read()
+
+    root = ET.fromstring(raw)
     channel = root.find("channel")
 
-    assert channel is not None
+    if channel is None:
+        raise RuntimeError("RSS response has no channel element")
 
-    result = []
+    items = []
 
-    for item in channel.findall("item"):
-        source_html = (
+    for item in channel.findall("item")[:30]:
+        title = clean_html(text_of(item, "title"))
+        link = safe_url(text_of(item, "link"))
+
+        description_html = (
             text_of(item, "content:encoded")
             or text_of(item, "description")
         )
 
-        date_raw = (
-            text_of(item, "pubDate")
-            or text_of(item, "dc:date")
-        )
+        description = clean_html(description_html)
+        media = extract_media(item, description_html)
 
-        date = parse_date(date_raw)
+        date = text_of(item, "pubDate")
+        if not date:
+            date = text_of(item, "dc:date")
 
-        if (
-            not date
-            or dt.date.fromisoformat(date) < ARCHIVE_FROM
-        ):
-            continue
-
-        link = safe_url(text_of(item, "link"))
-
-        if not link:
-            continue
-
-        media = extract_media(item, source_html)
-
-        images = [
-            entry["url"]
-            for entry in media
-            if entry["type"] == "image"
-        ]
-
-        videos = [
-            entry["url"]
-            for entry in media
-            if entry["type"] == "video"
-        ]
-
-        result.append({
-            "id": (
-                text_of(item, "guid")
-                or link.rsplit("/", 1)[-1]
-            ),
-            "title": (
-                clean_html(text_of(item, "title"))
-                or "پست کانال کمیته"
-            ),
-            "description": clean_html(source_html),
-            "link": link,
-            "image": images[0] if images else "",
-            "images": images,
-            "videos": videos,
-            "media": media,
-            "date": date,
-        })
-
-    return result
-
-
-def main():
-    existing = []
-
-    if OUT.exists():
-        try:
-            old_payload = json.loads(
-                OUT.read_text(encoding="utf-8")
-            )
-
-            old_items = (
-                old_payload.get("items", [])
-                if isinstance(old_payload, dict)
-                else []
-            )
-
-            existing = [
-                normalized
-                for normalized in (
-                    normalize_old(item)
-                    for item in old_items
-                    if isinstance(item, dict)
-                )
-                if normalized
+        if title or description or media:
+            images = [
+                m["url"] for m in media
+                if m["type"] == "image"
             ]
 
-        except (
-            json.JSONDecodeError,
-            OSError,
-            AttributeError,
-            TypeError
-        ) as exc:
-            raise RuntimeError(
-                f"فایل فعلی {OUT} قابل‌خواندن نیست؛ "
-                "برای جلوگیری از پاک‌شدن آرشیو، ادامه داده نشد: "
-                f"{exc}"
-            ) from exc
+            videos = [
+                m["url"] for m in media
+                if m["type"] == "video"
+            ]
 
-    # Fetch first. If every source fails, the existing JSON is untouched.
-    fresh = fetch_items()
+            items.append({
+                "title": title or "پست کانال کمیته",
+                "description": description,
+                "link": link,
+                "image": images[0] if images else "",
+                "images": images,
+                "videos": videos,
+                "media": media,
+                "date": date
+            })
 
-    if not fresh:
-        raise RuntimeError(
-            "فید دریافت شد اما هیچ پست معتبری از تاریخ "
-            "2026-08-23 به بعد پیدا نشد؛ "
-            "فایل آرشیو تغییر نکرد."
-        )
+    enrich_from_public_channel(items)
 
-    merged = {
-        entry["link"]: entry
-        for entry in existing
-    }
-
-    for item in fresh:
-        previous = merged.get(item["link"], {})
-
-        images = list(dict.fromkeys(
-            (item.get("images") or [])
-            + (previous.get("images") or [])
-        ))
-
-        videos = list(dict.fromkeys(
-            (item.get("videos") or [])
-            + (previous.get("videos") or [])
-        ))
-
-        item["images"] = images
-        item["videos"] = videos
-        item["image"] = images[0] if images else ""
-
-        item["media"] = (
-            [{"type": "image", "url": url} for url in images]
-            + [{"type": "video", "url": url} for url in videos]
-        )
-
-        if (
-            not item.get("description")
-            and previous.get("description")
-        ):
-            item["description"] = previous["description"]
-
-        if not item.get("title") and previous.get("title"):
-            item["title"] = previous["title"]
-
-        merged[item["link"]] = item
-
-    archived = sorted(
-        merged.values(),
-        key=lambda entry: (
-            entry.get("date", ""),
-            entry.get("id", "")
-        ),
-        reverse=True
-    )[:MAX_ITEMS]
+    # Keep convenient arrays in sync with the unified ordered media list.
+    for post in items:
+        post["images"] = [m["url"] for m in post["media"] if m["type"] == "image"]
+        post["videos"] = [m["url"] for m in post["media"] if m["type"] == "video"]
+        post["image"] = post["images"][0] if post["images"] else ""
 
     payload = {
-        "channel": CHANNEL,
-        "archive_from": ARCHIVE_FROM.isoformat(),
+        "channel": "SRC_NKUMS",
+        "archive_from": "2026-08-23",
         "updated_at": dt.datetime.now(
             dt.timezone.utc
         ).strftime("%Y-%m-%d %H:%M UTC"),
-        "items": archived,
+        "items": items
     }
 
-    temp = OUT.with_suffix(".json.tmp")
-
-    temp.write_text(
-        json.dumps(
-            payload,
-            ensure_ascii=False,
-            indent=2
-        ),
+    OUT.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
         encoding="utf-8"
     )
 
-    temp.replace(OUT)
+    print(f"Successfully saved {len(items)} Telegram posts.")
 
-    image_count = sum(
-        len(entry["images"])
-        for entry in archived
-    )
+    image_count = sum(len(post["images"]) for post in items)
+    video_count = sum(len(post["videos"]) for post in items)
 
-    video_count = sum(
-        len(entry["videos"])
-        for entry in archived
-    )
-
-    print(
-        f"Saved {len(archived)} archived posts; "
-        f"{len(fresh)} fetched in this run."
-    )
-
-    print(
-        f"Images found: {image_count}; "
-        f"videos found: {video_count}"
-    )
+    print(f"Images found: {image_count}")
+    print(f"Videos found: {video_count}")
 
 
 if __name__ == "__main__":
