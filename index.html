@@ -435,6 +435,62 @@ html[lang="en"] .header .links{direction:ltr}
 html[lang="en"] .header .nav-drop-menu{right:auto;left:0}
 html[lang="en"] .admin-shell{direction:ltr}
 
+
+/* Header v3 — institutional masthead with a clean navigation rail */
+.header{background:rgba(255,255,255,.97);box-shadow:0 8px 28px rgba(14,35,65,.07);border-bottom:1px solid #e7edf4}
+.header .nav{height:auto;min-height:0;padding:10px 0 9px;display:grid;grid-template-columns:minmax(250px,1fr) auto;grid-template-rows:58px 48px;align-items:center;column-gap:22px;row-gap:8px}
+.header .brand{grid-column:1;grid-row:1;display:flex;align-items:center;gap:13px;min-width:0;max-width:none}
+.header .brand img{width:56px;height:56px;object-fit:contain;padding:3px;border-radius:14px;background:#fff}
+.header .brand b{font-size:14px;line-height:1.5;color:#13264a}
+.header .brand small{font-size:10px;color:#748198}
+.header .header-tools{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}
+.header .header-tools>.language-toggle,.header .header-tools>.theme-toggle,.header .header-tools>.pro-open,.header .header-tools>.btn{height:40px;min-width:96px;padding:0 13px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:11px;font-weight:850;box-shadow:0 2px 8px #10264a0a}
+.header .header-tools>.language-toggle{min-width:54px;background:#f1f5fa;color:#183052;border:1px solid #dce5ef}
+.header .header-tools>.theme-toggle{background:#f7f9fc;color:#263c5c;border:1px solid #dce5ef}
+.header .header-tools>.pro-open{min-width:132px;background:#10284b;color:#d4ffe4;border:1px solid #1b9b62}
+.header .header-tools>.btn{min-width:132px;background:#e4b62c;color:#17233b}
+.header .links{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;min-width:0;padding:5px 7px;background:#f5f8fc;border:1px solid #e7edf4;border-radius:14px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#c7d3e2 transparent;white-space:nowrap}
+.header .links>a,.header .nav-drop-trigger{min-height:34px;padding:6px 10px;border:0;border-radius:9px;background:transparent;color:#354660;font-size:11px;font-weight:750;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;transition:background .18s,color .18s}
+.header .links>a:hover,.header .nav-drop-trigger:hover{background:#e6f1f5;color:#087f87}
+.header .links .admin-nav-link{background:#fff3d1;color:#8b6510!important}
+.header .nav-drop{display:inline-flex;flex:0 0 auto}
+.header .nav-drop-menu{z-index:50;top:calc(100% + 8px);min-width:205px;padding:8px;background:#fff;border:1px solid #e4eaf2;border-radius:13px;box-shadow:0 16px 40px #14284a20}
+.header .nav-drop-menu a{display:block;padding:9px 11px;border-radius:8px;color:#263b59;font-size:12px}
+.header .nav-drop-menu a:hover{background:#f0f5fa}
+.header .menu{display:none}
+html[data-theme="dark"] .header{background:rgba(13,25,43,.97)!important;border-color:#2a3b53!important}
+html[data-theme="dark"] .header .brand b{color:#f1f6ff!important}
+html[data-theme="dark"] .header .brand small{color:#b7c6da!important}
+html[data-theme="dark"] .header .links{background:#14243a!important;border-color:#30445f!important}
+html[data-theme="dark"] .header .links>a,html[data-theme="dark"] .header .nav-drop-trigger{color:#e4edf9!important}
+html[data-theme="dark"] .header .links>a:hover,html[data-theme="dark"] .header .nav-drop-trigger:hover{background:#223b56!important;color:#fff!important}
+html[data-theme="dark"] .header .nav-drop-menu{background:#17283e!important;border-color:#344a65!important}
+html[data-theme="dark"] .header .nav-drop-menu a{color:#e8f0fb!important}
+html[data-theme="dark"] .header .nav-drop-menu a:hover{background:#263d58!important}
+html[data-theme="dark"] .header .theme-toggle,html[data-theme="dark"] .header .language-toggle{background:#263b55!important;color:#f5f8ff!important;border-color:#526985!important}
+@media(max-width:1100px){
+ .header .nav{grid-template-columns:minmax(200px,1fr) auto;grid-template-rows:56px auto}
+ .header .links{justify-content:flex-start;gap:4px}
+ .header .links>a,.header .nav-drop-trigger{padding-inline:8px;font-size:10px}
+}
+@media(max-width:900px){
+ .header .nav{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;gap:8px;padding:9px 0}
+ .header .brand{grid-column:1;grid-row:1;min-width:0}
+ .header .brand img{width:48px;height:48px}
+ .header .menu{display:block;grid-column:2;grid-row:1;justify-self:end;color:#173052}
+ .header .header-tools{grid-column:1/-1;grid-row:2;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ .header .header-tools>.language-toggle,.header .header-tools>.theme-toggle,.header .header-tools>.pro-open,.header .header-tools>.btn{height:38px;min-width:0;flex:1 1 22%;padding:0 8px;font-size:10px}
+ .header .links{grid-column:1/-1;grid-row:3;display:none;position:static;max-height:60vh;overflow:auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;padding:10px;border-radius:13px}
+ .header .links.open{display:flex}
+ .header .links>a,.header .nav-drop-trigger{width:100%;min-height:38px;justify-content:flex-start;padding:8px 12px;font-size:12px}
+ .header .nav-drop{display:block;width:100%}
+ .header .nav-drop-menu{position:static;width:100%;margin-top:5px;box-shadow:none}
+}
+@media(max-width:430px){
+ .header .brand b{font-size:11px}
+ .header .brand small{font-size:9px}
+ .header .header-tools>.pro-open{font-size:9px}
+}
 </style>
 </head>
 <body>
