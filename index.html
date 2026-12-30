@@ -108,6 +108,7 @@
 .calendar-event.past{border-right-color:#9aa5b5}
 .calendar-event h4{margin:0 0 6px;color:#253653;font-size:12px}
 .calendar-event p{margin:0;color:#758197;font-size:10px;line-height:1.8}
+.calendar-event .calendar-poster{display:block;width:min(100%,220px);max-height:230px;object-fit:contain;object-position:right center;margin:8px 0;border-radius:9px;background:#f4f6f9;border:1px solid #e8edf3}.calendar-event .calendar-event-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}.calendar-event .calendar-event-links a{font-size:10px;color:#147f88;font-weight:800;text-decoration:none}.calendar-event .calendar-event-links a:hover{text-decoration:underline}
 .calendar-event .event-status{display:inline-block;font-size:9px;border-radius:30px;padding:4px 8px;margin-top:7px;background:#e8f7f5;color:#16817e}
 .calendar-event.past .event-status{background:#f0f2f5;color:#667386}
 .calendar-empty{padding:22px;text-align:center;color:#8a95a6;font-size:11px;background:#f8fafc;border-radius:11px}
@@ -548,6 +549,7 @@ function collectInitial(){
 let db;
 try{db=JSON.parse(localStorage.getItem(STORE_KEY))||collectInitial()}catch(e){db=collectInitial()}
 db.gallery=db.gallery||[];db.calendar=db.calendar||[];db.performance=db.performance||[];db.telegramImported=db.telegramImported||[];db.publicMembers=db.publicMembers||[];
+let calendarFeedEvents=[];
 
 // رویدادهای دارای تاریخ مشخص از برنامه‌های قبلی کمیته؛ موارد بدون ساعت با «ساعت اعلام نشده» نمایش داده می‌شوند.
 const knownPastEvents=[
@@ -642,6 +644,9 @@ function buildPerformanceReport(){
 function downloadCsv(){const items=getReportItems(),rows=[['عنوان فعالیت','دسته‌بندی','تاریخ','نوع همکاری','تعداد','سطح','شرح','لینک مستندات'],...items.map(x=>[x.title,reportCategories[x.category]||x.category,reportDateLabel(x.date),x.role,x.count,x.level,x.desc,x.links])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='NKUMS-performance-report.csv';a.click();URL.revokeObjectURL(a.href)}
 function classifyTelegram(title,desc){const t=(title+' '+desc).toLowerCase();if(/ژورنال|نشست علم|journal club/.test(t))return 'scientific-session';if(/آمار|spss|statistics/.test(t))return 'statistics';if(/آزمایشگاه|lab|روش.?های آزمایش/.test(t))return 'lab-method';if(/مقاله|نگارش|نوشتن علمی|publication/.test(t))return 'article-writing';if(/فناور|نوآور|استارت.?آپ|کسب.?و.?کار|سیمرغ|نانوفناور/.test(t))return 'innovation';if(/ارائه علمی|سخنران|پوستر/.test(t))return 'presentation';if(/انتقال تجربه/.test(t))return 'experience';if(/روش تحقیق|مرور متون|literature review/.test(t))return 'research-method';if(/بازدید/.test(t))return 'visit';if(/کنگره|مدرسه فصلی/.test(t))return 'congress-school';return 'special'}
 function parseFeedDate(v){if(!v)return '';const s=String(v);let m=s.match(/(20\d{2})[-/](\d{1,2})[-/](\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;const d=new Date(s);return isNaN(d)?'':d.toISOString().slice(0,10)}
+function latinDigits(value){return String(value||'').replace(/[۰-۹]/g,ch=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(ch)).replace(/[٠-٩]/g,ch=>'٠١٢٣٤٥٦٧٨٩'.indexOf(ch))}
+function eventDatesFromPost(item){const body=String(item.description||item.content||''),found=new Set(),dates=[];const add=(jy,jm,jd)=>{const iso=jalaliToISO(`${jy}/${jm}/${jd}`);if(iso&&!found.has(iso)){found.add(iso);dates.push(iso)}};let m;const numeric=latinDigits(body);const full=/((?:13|14)\d{2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{1,2})/g;while((m=full.exec(numeric)))add(+m[1],+m[2],+m[3]);const months={'فروردین':1,'اردیبهشت':2,'خرداد':3,'تیر':4,'مرداد':5,'شهریور':6,'مهر':7,'آبان':8,'آذر':9,'دی':10,'بهمن':11,'اسفند':12};const posted=parseFeedDate(item.date||item.pubDate||item.isoDate),postedJ=posted?latinDigits(jalaliLabel(posted)):'',yearMatch=postedJ.match(/(?:13|14)\d{2}/),defaultYear=yearMatch?+yearMatch[0]:1405;const monthPattern=new RegExp('(\\d{1,2})\\s*(?:ماه\\s*)?('+Object.keys(months).join('|')+')(?:\\s*(?:ماه)?)\\s*((?:13|14)\\d{2})?','g');while((m=monthPattern.exec(numeric)))add(m[3]?+m[3]:defaultYear,months[m[2]],+m[1]);if(!dates.length&&/\bامروز\b/.test(body)&&posted)dates.push(posted);return dates.sort()}
+function calendarEventsFromTelegram(items){const result=[],seen=new Set();for(const item of items){if(!isWorkshopPost(item))continue;const dates=eventDatesFromPost(item);if(!dates.length)continue;const body=String(item.description||item.content||'').replace(/^Forwarded From[^\n]*\n?/i,'').trim(),media=Array.isArray(item.media)?item.media:[],images=[...new Set([...(Array.isArray(item.images)?item.images:[]),item.image||'',...media.filter(m=>m&&m.type==='image').map(m=>m.url||'')].filter(Boolean))],links=[...body.matchAll(/https?:\/\/[^\s<>]+/g)].map(x=>x[0].replace(/[),،؛.]+$/,'')),joinUrl=links.find(u=>!/t\.me\//i.test(u))||'',timeMatch=latinDigits(body).match(/ساعت(?:\s*برگزاری)?\s*[:：]?\s*(\d{1,2}(?::\d{2})?)\s*(?:الی|تا|[-–])\s*(\d{1,2}(?::\d{2})?)/),time=timeMatch?`${timeMatch[1]} تا ${timeMatch[2]}`:'',title=String(item.title||'رویداد آموزشی کمیته').replace(/^[↩🔁🖼📄\s]+/u,'').trim();for(const date of dates){const fingerprint=(date+'|'+body.replace(/\s+/g,' ').slice(0,220)).toLowerCase();if(seen.has(fingerprint))continue;seen.add(fingerprint);result.push({id:`tgcal-${String(item.id||item.link||'post').replace(/[^a-zA-Z0-9_-]/g,'-')}-${date}`,source:'telegram',sourceId:String(item.id||item.link||''),title,desc:body,date,time,category:/نشست/.test(body)?'نشست علمی':'کارگاه آموزشی',location:/اسکای.?روم/i.test(body)?'آنلاین (اسکای‌روم)':'',image:images[0]||'',images,url:String(item.link||''),joinUrl});}}return result}
 async function importTelegramReports(){
  const status=$('#telegramImportStatus');status.textContent='در حال دریافت فایل پست‌های تلگرام...';
  try{
@@ -699,7 +704,8 @@ function renderCalendar(){
  const first=new Date(y,m,1),daysInMonth=new Date(y,m+1,0).getDate();
  // Convert JS Sunday-first index to Saturday-first calendar columns.
  const offset=(first.getDay()+1)%7;
- const monthEvents=(db.calendar||[]).filter(e=>{const d=parseISO(e.date);return d.getFullYear()===y&&d.getMonth()===m});
+ const allCalendarEvents=[...(db.calendar||[]),...calendarFeedEvents];
+ const monthEvents=allCalendarEvents.filter(e=>{const d=parseISO(e.date);return d.getFullYear()===y&&d.getMonth()===m});
  const byDate={};monthEvents.forEach(e=>(byDate[e.date]??=[]).push(e));
  let cells='';
  for(let i=0;i<offset;i++)cells+='<div class="calendar-day empty"></div>';
@@ -710,7 +716,7 @@ function renderCalendar(){
  }
  $('#calendarDays').innerHTML=cells;
  const selected=calendarSelectedDate||null;
- let events=(db.calendar||[]).filter(e=>{
+ let events=allCalendarEvents.filter(e=>{
   const d=parseISO(e.date);return d.getFullYear()===y&&d.getMonth()===m&&(!selected||e.date===selected);
  });
  if(calendarFilter==='upcoming')events=events.filter(e=>eventState(e)!=='past');
@@ -719,7 +725,7 @@ function renderCalendar(){
  $('#calendarSelectedTitle').textContent=selected?`برنامه‌های ${faDate(selected)}`:'رویدادهای این ماه';
  $('#calendarEventList').innerHTML=events.length?events.map(e=>{
   const state=eventState(e),past=state==='past';
-  return `<article class="calendar-event ${past?'past':''}"><h4>${safe(e.title)}</h4><p>📅 ${faDate(e.date)}${e.time?' · ⏰ '+safe(e.time):''}<br>${safe(e.category||'رویداد')}${e.location?' · 📍 '+safe(e.location):''}</p>${e.desc?`<p style="margin-top:5px">${safe(e.desc)}</p>`:''}<span class="event-status">${state==='past'?'برگزار شده':state==='today'?'امروز برگزار می‌شود':'در انتظار برگزاری'}</span>${e.url?`<p><a href="${safe(e.url)}" target="_blank" rel="noopener">جزئیات بیشتر ←</a></p>`:''}</article>`;
+  return `<article class="calendar-event ${past?'past':''}"><h4>${safe(e.title)}</h4><p>📅 ${faDate(e.date)}${e.time?' · ⏰ '+safe(e.time):''}<br>${safe(e.category||'رویداد')}${e.location?' · 📍 '+safe(e.location):''}${e.source==='telegram'?' · واردشده از آرشیو تلگرام':''}</p>${e.image?`<a href="${safe(e.image)}" target="_blank" rel="noopener"><img class="calendar-poster" src="${safe(e.image)}" alt="پوستر ${safe(e.title)}" loading="lazy"></a>`:''}${e.desc?`<p style="margin-top:5px;white-space:pre-line">${safe(e.desc)}</p>`:''}<span class="event-status">${state==='past'?'برگزار شده':state==='today'?'امروز برگزار می‌شود':'در انتظار برگزاری'}</span>${e.url||e.joinUrl?`<div class="calendar-event-links">${e.joinUrl?`<a href="${safe(e.joinUrl)}" target="_blank" rel="noopener">لینک شرکت / ثبت‌نام ↗</a>`:''}${e.url?`<a href="${safe(e.url)}" target="_blank" rel="noopener">مشاهده پست اصلی ↗</a>`:''}</div>`:''}</article>`;
  }).join(''):'<div class="calendar-empty">برای این روز یا ماه برنامه‌ای ثبت نشده است. برای دیدن جزئیات، روی روزهای علامت‌دار تقویم بزنید.</div>';
 }
 $('#calendarPrev').onclick=()=>{calendarCursor.setMonth(calendarCursor.getMonth()-1);calendarSelectedDate=null;renderCalendar()};
@@ -882,7 +888,10 @@ async function loadWorkshopsFeed(){
   const items=Array.isArray(feed.items)?feed.items:[];
   telegramFeedCache=items;
   const workshops=items.filter(isWorkshopPost);
+  calendarFeedEvents=calendarEventsFromTelegram(items);
   renderWorkshopRail(workshops);
+  renderCalendar();
+  renderProCalendar();
  }catch(error){rail.innerHTML='<div class="workshop-empty">دریافت آرشیو کارگاه‌ها در حال حاضر ممکن نیست؛ لطفاً بعداً دوباره تلاش کنید.</div>';console.error('Workshop archive error:',error)}
 }
 $('#workshopPrev')?.addEventListener('click',()=>$('#workshopRail')?.scrollBy({left:-($('#workshopRail').clientWidth*.82),behavior:'smooth'}));
