@@ -150,6 +150,15 @@ html[data-theme="dark"] .footer{background:#080f1c!important;color:#dce6f5!impor
 @media(max-width:800px){.header-tools{gap:5px;flex-wrap:wrap;justify-content:flex-end}.header-tools .btn{display:none}.theme-toggle,.pro-open{padding:7px 9px;font-size:10px}.pro-grid{grid-template-columns:1fr}.pro-hero{padding-top:6vh}}
 
 
+
+/* تکمیل کنتراست حالت شب برای بخش‌هایی که در نسخه قبل سفید می‌ماندند */
+html[data-theme="dark"] .roadmap,html[data-theme="dark"] body .roadmap{background:#0f1b2d!important;color:#eaf1fb!important}
+html[data-theme="dark"] body .roadmap .step{background:#17283e!important;background-image:none!important;border-color:#354b65!important;color:#eaf1fb!important}
+html[data-theme="dark"] body .roadmap .step b{color:#f1f6ff!important}
+html[data-theme="dark"] body .roadmap .step p{color:#bdcbe0!important}
+html[data-theme="dark"] body .roadmap .step:before{color:#e6bd58!important}
+html[data-theme="dark"] body .roadmap .section-head h2{color:#f0f5ff!important}
+html[data-theme="dark"] body .roadmap .section-head p{color:#bdcbe0!important}
 /* بازطراحی کامل‌تر حالت شب: کنتراست و خوانایی در تمام سطوح */
 html[data-theme="dark"] body{background:#0b1423!important;color:#eaf1fb!important}
 html[data-theme="dark"] .stats .stat-grid,html[data-theme="dark"] .stat,html[data-theme="dark"] .about,html[data-theme="dark"] .nuclei,html[data-theme="dark"] #learning,html[data-theme="dark"] #regulations,html[data-theme="dark"] #news,html[data-theme="dark"] #calendar,html[data-theme="dark"] #gallery,html[data-theme="dark"] .faq{background:#0f1b2d!important;color:#eaf1fb!important}
@@ -505,7 +514,7 @@ html:not([data-theme="dark"]) body .roadmap .step p{color:#5b687d!important}
    <div class="calendar-legend"><span><i class="upcoming-dot"></i> برنامه پیش‌رو</span><span><i class="past-dot"></i> برگزارشده</span><span><i class="today-dot"></i> امروز</span></div>
   </div>
   <div class="card calendar-events-panel">
-   <div class="calendar-events-head"><h3 id="calendarSelectedTitle">رویدادهای این ماه</h3><div class="calendar-tabs"><button type="button" class="active" data-cal-filter="all">همه</button><button type="button" data-cal-filter="upcoming">پیش‌رو</button><button type="button" data-cal-filter="past">برگزارشده</button></div></div>
+   <div class="calendar-events-head"><h3 id="calendarSelectedTitle">جزئیات رویدادها</h3><div class="calendar-tabs"><button type="button" class="active" data-cal-filter="all">همه</button><button type="button" data-cal-filter="upcoming">پیش‌رو</button><button type="button" data-cal-filter="past">برگزارشده</button></div></div>
    <div id="calendarEventList" class="calendar-event-list"></div>
   </div>
  </div>
@@ -1072,7 +1081,9 @@ function renderProCalendar(){
  const title=$('#proCalMonth'),days=$('#proCalDays'),eventsBox=$('#proCalEvents');if(!title||!days||!eventsBox)return;
  const y=proCalendarCursor.getFullYear(),m=proCalendarCursor.getMonth();title.textContent=proCalendarCursor.toLocaleDateString('fa-IR',{year:'numeric',month:'long'});
  const national=(db.calendar||[]).filter(e=>/ملی|کنگره|جشنواره/.test(e.category||''));const byDate={};national.forEach(e=>(byDate[e.date]??=[]).push(e));const first=new Date(y,m,1),offset=(first.getDay()+1)%7,total=new Date(y,m+1,0).getDate();let html='';for(let i=0;i<offset;i++)html+='<div></div>';for(let d=1;d<=total;d++){const iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,has=!!byDate[iso]?.length;html+=`<button type="button" class="pro-cal-day ${has?'has-event':''} ${proCalendarSelected===iso?'selected':''}" data-pro-date="${iso}">${faDigits(d)}</button>`}days.innerHTML=html;
- let list=national.filter(e=>{const dt=parseISO(e.date);return dt.getFullYear()===y&&dt.getMonth()===m&&(!proCalendarSelected||e.date===proCalendarSelected)}).sort((a,b)=>a.date.localeCompare(b.date));eventsBox.innerHTML=list.length?list.map(e=>`<article class="pro-cal-event"><b>${safe(e.title)}</b><p>${faDate(e.date)} ${e.time?' · '+safe(e.time):''}</p><p>${safe(e.category||'رویداد ملی علوم پزشکی')} ${e.location?' · '+safe(e.location):''}</p>${e.desc?`<p>${safe(e.desc)}</p>`:''}${e.url?`<p><a href="${safe(e.url)}" target="_blank" rel="noopener" style="color:#70f4aa">مشاهده فراخوان ↗</a></p>`:''}</article>`).join(''):'<div class="pro-cal-empty">در این ماه رویداد ملی ثبت نشده است. مدیر می‌تواند جشنواره‌ها و کنگره‌ها را از پنل مدیریت ← تقویم برگزاری با دسته‌بندی «رویداد ملی علوم پزشکی» ثبت کند.</div>';
+ const selected=proCalendarSelected&&proCalendarSelected.slice(0,7)===`${y}-${String(m+1).padStart(2,'0')}`?proCalendarSelected:'';
+ const list=selected?national.filter(e=>e.date===selected).sort((a,b)=>(a.time||'').localeCompare(b.time||'')):[];
+ eventsBox.innerHTML=!selected?'<div class="pro-cal-empty">برای مشاهده جزئیات، روی روز موردنظر در تقویم کلیک کنید.</div>':list.length?list.map(e=>`<article class="pro-cal-event"><b>${safe(e.title)}</b><p>${faDate(e.date)} ${e.time?' · '+safe(e.time):''}</p><p>${safe(e.category||'رویداد ملی علوم پزشکی')} ${e.location?' · '+safe(e.location):''}</p>${e.desc?`<p>${safe(e.desc)}</p>`:''}${e.url?`<p><a href="${safe(e.url)}" target="_blank" rel="noopener" style="color:#70f4aa">مشاهده فراخوان ↗</a></p>`:''}</article>`).join(''):'<div class="pro-cal-empty">برای این روز رویداد ملی ثبت نشده است.</div>';
 }
 $('#proCalPrev')?.addEventListener('click',()=>{proCalendarCursor.setMonth(proCalendarCursor.getMonth()-1);proCalendarSelected='';renderProCalendar()});$('#proCalNext')?.addEventListener('click',()=>{proCalendarCursor.setMonth(proCalendarCursor.getMonth()+1);proCalendarSelected='';renderProCalendar()});$('#proCalDays')?.addEventListener('click',e=>{const b=e.target.closest('[data-pro-date]');if(!b)return;proCalendarSelected=proCalendarSelected===b.dataset.proDate?'':b.dataset.proDate;renderProCalendar()});
 
