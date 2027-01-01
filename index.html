@@ -1076,7 +1076,7 @@ html:not([data-theme="dark"]) .committee-slogan-art .halo{border-color:#c18b2c99
       <div class="admin-field"><label>تا تاریخ</label><input type="text" id="reportEnd" inputmode="numeric" placeholder="۱۴۰۵/۱۲/۲۹" autocomplete="off"></div>
       <div class="admin-field"><label>وضعیت فعالیت</label><select id="reportStatus"><option value="all" selected>همه فعالیت‌ها (پیش‌فرض)</option><option value="approved">فقط تأییدشده‌ها (گزارش نهایی)</option><option value="pending">فقط در انتظار تأیید</option></select></div>
       <div class="admin-field"><label>دسته فعالیت</label><select id="reportCategory"><option value="all">همه دسته‌ها</option><option value="research-method">کارگاه روش تحقیق</option><option value="lab-method">روش‌های آزمایشگاهی</option><option value="statistics">کارگاه آمار</option><option value="article-writing">نگارش مقاله</option><option value="innovation">نوآوری، فناوری و کسب‌وکار</option><option value="presentation">ارائه علمی</option><option value="scientific-session">نشست علمی و ژورنال کلاب</option><option value="experience">پنل انتقال تجربه</option><option value="research-project">طرح تحقیقاتی مصوب</option><option value="tech-project">طرح فناورانه مصوب</option><option value="published-article">مقاله منتشرشده</option><option value="conference">ارائه در همایش</option><option value="talent">پژوهشگر برجسته کشوری (بند کاف)</option><option value="congress-school">کنگره و مدرسه فصلی</option><option value="visit">بازدید پژوهشی و فناوری</option><option value="innovation-event">آوردگاه نوآوری و فناوری</option><option value="special">فعالیت ویژه</option></select></div>
-      <button class="admin-save" id="buildReport">ساخت گزارش فعالیت‌های ثبت‌شده</button><button class="admin-save" id="buildTelegramArchiveReport">گزارش کامل آرشیو تلگرام از ۱۴۰۵/۰۷/۰۱</button><button class="admin-cancel" id="printReport">چاپ / ذخیره PDF</button><button class="admin-cancel" id="exportReportCsv">خروجی Excel (CSV)</button>
+      <button class="admin-save" id="buildReport">ساخت گزارش فعالیت‌های ثبت‌شده</button><button class="admin-save" id="buildTelegramArchiveReport">نمایش آرشیو پاییز از ۱۴۰۵/۰۷/۰۱</button><button class="admin-save" id="downloadAutumnPptx">دانلود پاورپوینت گزارش پاییز (PPTX)</button><button class="admin-cancel" id="printReport">چاپ / ذخیره PDF</button><button class="admin-cancel" id="exportReportCsv">خروجی Excel (CSV)</button>
      </div>
      <div id="reportPrintArea" class="report-output" style="margin-top:15px"><p>بازه و دسته‌بندی را انتخاب کن و روی «ساخت گزارش» بزن.</p></div>
     </div>
@@ -1267,6 +1267,76 @@ async function buildTelegramArchiveReport(){
   area.innerHTML='<h3>گزارش مستندات اطلاع‌رسانی کمیته تحقیقات و فناوری دانشجویی</h3><p>آرشیو پیام‌های تلگرام و پوسترها از ۱۴۰۵/۰۷/۰۱ تا '+(items.length?reportDateLabel(items[items.length-1]._iso):'آخرین تاریخ موجود')+'</p><p>تعداد پیام‌های موجود در این بازه: '+faDigits(items.length)+'</p>'+ (pages||'<p>در آرشیو فعلی، پیام تاریخ‌دار در این بازه پیدا نشد.</p>');
  }catch(error){area.innerHTML='<p>دریافت آرشیو انجام نشد. لطفاً اتصال سایت به فایل telegram-feed.json را بررسی کنید.</p>';console.error('Telegram archive report failed:',error)}
 }
+async function downloadAutumnPptx(){
+ const button=$('#downloadAutumnPptx');
+ const oldLabel=button.textContent;
+ button.disabled=true;button.textContent='در حال آماده‌سازی پاورپوینت...';
+ try{
+  if(!window.PptxGenJS){
+   await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';script.onload=resolve;script.onerror=()=>reject(new Error('بارگذاری ابزار ساخت پاورپوینت انجام نشد.'));document.head.appendChild(script)});
+  }
+  const response=await fetch('./telegram-feed.json?v='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('دریافت آرشیو تلگرام ناموفق بود: '+response.status);
+  const feed=await response.json(),cutoff='2026-09-23';
+  const items=(Array.isArray(feed.items)?feed.items:[]).map(item=>({...item,_iso:parseFeedDate(item.date||item.pubDate||item.isoDate)})).filter(item=>item._iso&&item._iso>=cutoff).sort((a,b)=>a._iso.localeCompare(b._iso));
+  if(!items.length)throw new Error('از ۱ مهر ۱۴۰۵ به بعد پیام تاریخ‌داری در آرشیو پیدا نشد.');
+  const pptx=new window.PptxGenJS();
+  pptx.layout='LAYOUT_WIDE';pptx.author='کمیته تحقیقات و فناوری دانشجویی دانشگاه علوم پزشکی خراسان شمالی';pptx.subject='گزارش مستندات اطلاع‌رسانی پاییز ۱۴۰۵';pptx.title='گزارش پاییز ۱۴۰۵ کمیته تحقیقات و فناوری دانشجویی';pptx.company='دانشگاه علوم پزشکی خراسان شمالی';pptx.lang='fa-IR';pptx.theme={headFontFace:'Arial',bodyFontFace:'Arial',lang:'fa-IR'};
+  const C={navy:'10284B',gold:'D6A63A',teal:'138A91',ink:'24344D',muted:'64748B',pale:'F3F6FA',line:'DCE4EE',white:'FFFFFF'};
+  const W=13.333,H=7.5;
+  const addFooter=(slide,n)=>{slide.addShape(pptx.ShapeType.line,{x:.45,y:7.12,w:12.4,h:0,line:{color:C.line,width:1}});slide.addText('کمیته تحقیقات و فناوری دانشجویی | دانشگاه علوم پزشکی خراسان شمالی',{x:.55,y:7.18,w:10.7,h:.16,fontFace:'Arial',fontSize:7,color:C.muted,align:'right',margin:0,rtlMode:true});slide.addText(String(n),{x:12.1,y:7.16,w:.6,h:.18,fontSize:8,color:C.teal,align:'center',margin:0})};
+  const imageData=async url=>{try{const res=await fetch(url,{mode:'cors'});if(!res.ok)throw 0;const blob=await res.blob();return await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(blob)})}catch(e){return ''}};
+  const addImageFit=(slide,data,x,y,w,h)=>{if(!data)return;slide.addImage({data,...pptx.define.imageSizingContain(data,x,y,w,h)})};
+  const cover=pptx.addSlide();cover.background={color:C.navy};
+  cover.addShape(pptx.ShapeType.rect,{x:0,y:0,w:W,h:.16,fill:{color:C.gold},line:{color:C.gold}});
+  cover.addShape(pptx.ShapeType.rect,{x:.7,y:1.05,w:11.95,h:5.2,rectRadius:.12,fill:{color:'17385F'},line:{color:'315477',width:1.2}});
+  cover.addText('گزارش عملکرد و مستندات اطلاع‌رسانی',{x:1.15,y:2.0,w:11.0,h:.7,fontSize:27,bold:true,color:C.white,align:'center',fontFace:'Arial',rtlMode:true,margin:0.05});
+  cover.addText('پاییز ۱۴۰۵',{x:1.15,y:2.9,w:11.0,h:.65,fontSize:31,bold:true,color:'F0C75E',align:'center',fontFace:'Arial',rtlMode:true,margin:0.05});
+  cover.addText('از ۱ مهر ۱۴۰۵ تا آخرین تاریخ موجود در آرشیو',{x:1.15,y:3.85,w:11.0,h:.35,fontSize:16,color:'E1EAF5',align:'center',fontFace:'Arial',rtlMode:true,margin:0.05});
+  cover.addText('شامل اطلاعیه‌ها، پوسترها، تصاویر پیوست و پیوندهای انتشار',{x:1.15,y:4.45,w:11.0,h:.32,fontSize:12,color:'B9C9DC',align:'center',fontFace:'Arial',rtlMode:true,margin:0.05});
+  cover.addText('دانشگاه علوم پزشکی خراسان شمالی',{x:1.15,y:5.55,w:11.0,h:.28,fontSize:12,bold:true,color:C.white,align:'center',fontFace:'Arial',rtlMode:true,margin:0.05});
+  const endDate=reportDateLabel(items[items.length-1]._iso);
+  const summary=pptx.addSlide();summary.background={color:C.white};
+  summary.addText('خلاصه آرشیو پاییز',{x:.65,y:.55,w:12,h:.5,fontSize:23,bold:true,color:C.navy,align:'right',rtlMode:true,margin:0});
+  summary.addShape(pptx.ShapeType.roundRect,{x:.8,y:1.55,w:3.65,h:2.0,rectRadius:.12,fill:{color:C.pale},line:{color:C.line}});
+  summary.addText(String(items.length),{x:1.0,y:1.9,w:3.25,h:.75,fontSize:34,bold:true,color:C.teal,align:'center',margin:0});
+  summary.addText('تعداد اطلاعیه‌های آرشیوشده',{x:1.0,y:2.85,w:3.25,h:.3,fontSize:13,bold:true,color:C.ink,align:'center',rtlMode:true,margin:0});
+  summary.addText('بازه گزارش: ۱۴۰۵/۰۷/۰۱ تا '+endDate,{x:.9,y:4.15,w:11.6,h:.45,fontSize:16,color:C.ink,align:'right',rtlMode:true,margin:0});
+  summary.addText('منبع اصلی مستندات: آرشیو کانال عمومی تلگرام کمیته. پیوند بله در این گزارش به کانال رسمی درج شده است؛ آرشیو فعلی شامل شناسه اختصاصی پست‌های بله نیست.',{x:.9,y:4.85,w:11.6,h:.9,fontSize:12,color:C.muted,align:'right',valign:'top',rtlMode:true,breakLine:false,margin:.08});
+  addFooter(summary,2);
+  let slideNo=2,imagesTotal=0;
+  for(let i=0;i<items.length;i++){
+   const item=items[i],title=String(item.title||'اطلاعیه کمیته تحقیقات و فناوری دانشجویی'),caption=String(item.description||item.content||'متن پیام در آرشیو موجود نیست.');
+   const images=workshopMedia(item,'image'),tg=(()=>{try{const u=new URL(String(item.link||''));return u.protocol==='https:'&&u.hostname==='t.me'?u.href:''}catch(e){return ''}})(),site=workshopShareUrl(item),bale='https://ble.ir/SRC_NKUMS';
+   const data=[];for(const url of images){const d=await imageData(url);if(d)data.push({url,data:d})}
+   const slide=pptx.addSlide();slide.background={color:C.white};
+   slide.addShape(pptx.ShapeType.rect,{x:0,y:0,w:W,h:.13,fill:{color:C.gold},line:{color:C.gold}});
+   slide.addText('مستند '+faDigits(i+1)+' | '+reportDateLabel(item._iso),{x:.55,y:.32,w:12.2,h:.25,fontSize:10,bold:true,color:C.teal,align:'right',rtlMode:true,margin:0});
+   slide.addText(title,{x:.55,y:.72,w:12.2,h:.65,fontSize:19,bold:true,color:C.navy,align:'right',valign:'mid',rtlMode:true,breakLine:false,fit:'shrink',margin:.03});
+   slide.addShape(pptx.ShapeType.line,{x:.55,y:1.43,w:12.2,h:0,line:{color:C.line,width:1}});
+   slide.addText('متن کامل اطلاع‌رسانی',{x:5.05,y:1.62,w:7.7,h:.3,fontSize:13,bold:true,color:C.teal,align:'right',rtlMode:true,margin:0});
+   slide.addText(caption,{x:5.05,y:2.02,w:7.7,h:3.9,fontSize:11,color:C.ink,align:'right',valign:'top',rtlMode:true,breakLine:false,fit:'shrink',margin:.08,paraSpaceAfterPt:4});
+   if(data[0])addImageFit(slide,data[0].data,.55,1.65,4.2,4.65);
+   else{slide.addShape(pptx.ShapeType.roundRect,{x:.65,y:2.3,w:4.0,h:2.6,rectRadius:.1,fill:{color:C.pale},line:{color:C.line}});slide.addText('پوستر در آرشیو موجود نیست',{x:.85,y:3.35,w:3.6,h:.35,fontSize:12,color:C.muted,align:'center',rtlMode:true,margin:0})}
+   const linkY=6.35;
+   const linkRows=[['تلگرام',tg],['بله',bale],['صفحه اختصاصی سایت',site]];
+   linkRows.forEach((pair,j)=>{const label=pair[0],url=pair[1];slide.addText([{text:label+' : ',options:{bold:true,color:C.navy}},{text:url||'در دسترس نیست',options:url?{color:'1673B8',hyperlink:{url}}:{color:C.muted}}],{x:.6,y:linkY+j*.19,w:12.1,h:.17,fontSize:7.2,align:'right',rtlMode:true,margin:0,breakLine:false})});
+   addFooter(slide,++slideNo);
+   imagesTotal+=data.length;
+   const extras=data.slice(1);
+   for(let k=0;k<extras.length;k+=4){
+    const extraSlide=pptx.addSlide();extraSlide.background={color:C.white};
+    extraSlide.addText('تصاویر پیوست | '+title,{x:.55,y:.42,w:12.2,h:.42,fontSize:16,bold:true,color:C.navy,align:'right',rtlMode:true,fit:'shrink',margin:0});
+    extras.slice(k,k+4).forEach((entry,j)=>{const x=.65+(j%2)*6.1,y=1.15+Math.floor(j/2)*2.75;addImageFit(extraSlide,entry.data,x,y,5.7,2.45)});
+    addFooter(extraSlide,++slideNo);
+   }
+  }
+  await pptx.writeFile({fileName:'گزارش-عملکرد-پاییز-۱۴۰۵-NKUMS.pptx'});
+  button.textContent='پاورپوینت آماده شد';
+ }catch(error){console.error('Autumn PPTX export failed:',error);alert(error.message||'ساخت پاورپوینت انجام نشد.');button.textContent=oldLabel}
+ finally{button.disabled=false;setTimeout(()=>{button.textContent=oldLabel},3500)}
+}
+
 function downloadCsv(){const items=getReportItems(),rows=[['عنوان فعالیت','دسته‌بندی','تاریخ','نوع همکاری','تعداد','سطح','شرح','لینک مستندات'],...items.map(x=>[x.title,reportCategories[x.category]||x.category,reportDateLabel(x.date),x.role,x.count,x.level,x.desc,x.links])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='NKUMS-performance-report.csv';a.click();URL.revokeObjectURL(a.href)}
 function classifyTelegram(title,desc){const t=(title+' '+desc).toLowerCase();if(/ژورنال|نشست علم|journal club/.test(t))return 'scientific-session';if(/آمار|spss|statistics/.test(t))return 'statistics';if(/آزمایشگاه|lab|روش.?های آزمایش/.test(t))return 'lab-method';if(/مقاله|نگارش|نوشتن علمی|publication/.test(t))return 'article-writing';if(/فناور|نوآور|استارت.?آپ|کسب.?و.?کار|سیمرغ|نانوفناور/.test(t))return 'innovation';if(/ارائه علمی|سخنران|پوستر/.test(t))return 'presentation';if(/انتقال تجربه/.test(t))return 'experience';if(/روش تحقیق|مرور متون|literature review/.test(t))return 'research-method';if(/بازدید/.test(t))return 'visit';if(/کنگره|مدرسه فصلی/.test(t))return 'congress-school';return 'special'}
 function parseFeedDate(v){if(!v)return '';const s=String(v);let m=s.match(/(20\d{2})[-/](\d{1,2})[-/](\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;const d=new Date(s);return isNaN(d)?'':d.toISOString().slice(0,10)}
@@ -1301,7 +1371,7 @@ $('#performanceEditor').addEventListener('submit',async e=>{e.preventDefault();c
 $('#performanceReset').onclick=()=>{$('#performanceEditor').reset();$('#performanceEditId').value=''};
 $('#performanceSearch').addEventListener('input',renderPerformance);$('#performanceStatus').addEventListener('change',renderPerformance);
 $('#performanceRecords').addEventListener('click',e=>{const edit=e.target.closest('[data-performance-edit]'),approve=e.target.closest('[data-performance-approve]'),unapprove=e.target.closest('[data-performance-unapprove]'),del=e.target.closest('[data-performance-delete]');const id=(edit||approve||unapprove||del)?.dataset[(edit?'performanceEdit':approve?'performanceApprove':unapprove?'performanceUnapprove':'performanceDelete')];if(!id)return;const item=db.performance.find(x=>x.id===id);if(!item)return;if(edit){$('#performanceEditId').value=id;['Title','Category','Date','Role','Count','Level','Desc','Links','Announcement'].forEach(k=>{const el=$('#performance'+k);if(el)el.value=k==='Date'?jalaliLabel(item.date):item[k.toLowerCase()]??''});switchAdminView('reports');return}if(approve)item.status='approved';if(unapprove)item.status='pending';if(del&&confirm('این فعالیت حذف شود؟'))db.performance=db.performance.filter(x=>x.id!==id);else if(del)return;persist();renderPerformance()});
-$('#buildReport').onclick=buildPerformanceReport;$('#buildTelegramArchiveReport').onclick=buildTelegramArchiveReport;$('#reportStatus')?.addEventListener('change',buildPerformanceReport);$('#printReport').onclick=()=>{if(!$('#reportPrintArea').querySelector('h3'))buildPerformanceReport();window.print()};$('#exportReportCsv').onclick=downloadCsv;$('#reportPeriod').onchange=periodDefaults;$('#importTelegramReports').onclick=importTelegramReports;
+$('#buildReport').onclick=buildPerformanceReport;$('#buildTelegramArchiveReport').onclick=buildTelegramArchiveReport;$('#downloadAutumnPptx').onclick=downloadAutumnPptx;$('#reportStatus')?.addEventListener('change',buildPerformanceReport);$('#printReport').onclick=()=>{if(!$('#reportPrintArea').querySelector('h3'))buildPerformanceReport();window.print()};$('#exportReportCsv').onclick=downloadCsv;$('#reportPeriod').onchange=periodDefaults;$('#importTelegramReports').onclick=importTelegramReports;
 
 const editorMap={
  courses:{form:'courseEditor',fields:{title:'courseTitle',desc:'courseDesc',cat:'courseCat',date:'courseDate',url:'courseUrl'},list:'#coursesList',section:'#courseGrid',type:'course'},
