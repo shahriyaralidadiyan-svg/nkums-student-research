@@ -596,35 +596,26 @@ html[data-theme="dark"] #faculties .faculty-grid .faculty-card .faculty-logo-wra
 </style>
 
 <style id="faculty-logo-quality-and-night-uniform">
-/* Slightly larger, cleaner logo presentation inside the existing card layout. */
-#faculties .faculty-grid .faculty-card .faculty-logo-wrap{
-  width:96px!important;height:96px!important;min-height:96px!important;
-  flex:0 0 96px!important;
-}
+/* Keep the approved card/logo dimensions; apply only a subtle edge-sharpening pass. */
 #faculties .faculty-grid .faculty-card .faculty-logo-wrap img{
-  width:94px!important;height:94px!important;max-width:94px!important;
-  object-fit:contain!important;object-position:center!important;
   image-rendering:auto!important;
   -webkit-backface-visibility:hidden;
   backface-visibility:hidden;
 }
-@media(max-width:600px){
- #faculties .faculty-grid .faculty-card{
-   grid-template-columns:78px minmax(0,1fr)!important;
- }
- #faculties .faculty-grid .faculty-card .faculty-logo-wrap{
-   width:78px!important;height:78px!important;min-height:78px!important;flex-basis:78px!important;
- }
- #faculties .faculty-grid .faculty-card .faculty-logo-wrap img{
-   width:76px!important;height:76px!important;max-width:76px!important;
- }
+#faculties .faculty-grid .faculty-card .faculty-logo-wrap img:not(.medical-logo){
+  filter:url(#facultyLogoSharpen) grayscale(1) contrast(1.22)!important;
 }
-/* In night mode all six logos, including the medical logo, become white. */
-html[data-theme="dark"] #faculties .faculty-grid .faculty-card .faculty-logo-wrap img{
-  filter:grayscale(1) brightness(0) invert(1) contrast(1.12)!important;
+#faculties .faculty-grid .faculty-card .faculty-logo-wrap img.medical-logo{
+  filter:url(#facultyLogoSharpen) contrast(1.08)!important;
+}
+/* Force every logo, including the medical logo, to pure white at night. */
+html[data-theme="dark"] body #faculties .faculty-grid .faculty-card .faculty-logo-wrap img,
+html[data-theme="dark"] body #faculties .faculty-grid .faculty-card .faculty-logo-wrap img.medical-logo{
+  filter:url(#facultyLogoSharpen) grayscale(1) brightness(0) invert(1) contrast(1.12)!important;
 }
 </style>
 </head>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><filter id="facultyLogoSharpen" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" kernelMatrix="0 -0.12 0 -0.12 1.48 -0.12 0 -0.12 0" preserveAlpha="true"/></filter></svg>
 <body>
 <div class="pro-login" id="proLogin"><div class="pro-login-box"><div style="font-size:34px;color:#5bf39d">⌁</div><h2>درگاه اعضای فعال</h2><p style="color:#a7cdb5;font-size:13px">برای ورود به فضای اختصاصی فناوری، رمز دسترسی را وارد کن.</p><form id="proLoginForm"><input id="proPassword" type="password" placeholder="رمز ورود نسخه پرو" autocomplete="off" required><div class="pro-login-error" id="proLoginError"></div><button type="submit">ورود به دنیای فناوری</button> <button type="button" id="proCancel" style="background:#193a28">بازگشت</button></form></div></div>
 <section class="pro-overlay" id="proOverlay"><div class="pro-world"><div class="pro-top"><div style="font-weight:900;color:#65f5a4">◈ SRC / ACTIVE MEMBERS</div><button id="proExit">خروج از نسخه پرو</button></div><div class="pro-hero"><div class="pro-kicker">ADVANCED RESEARCH • TECHNOLOGY • INNOVATION</div><h1>به مدار آینده<br><span style="color:#36e989">خوش آمدی</span></h1><p>اینجا فضای اعضایی است که از یادگیری عبور می‌کنند و ایده‌ها را به تجربه، فناوری و دستاورد تبدیل می‌کنند.</p></div><div class="pro-glow"></div><div class="pro-grid"><article class="pro-tile"><b>⌘ آزمایشگاه ایده‌ها</b><p>فضایی برای توسعه ایده‌های نوآورانه، حل مسئله و تبدیل نیازهای واقعی به طرح‌های فناورانه.</p></article><article class="pro-tile"><b>ϟ شبکه پژوهشگران</b><p>همکاری بین‌رشته‌ای، انتقال تجربه و شکل‌دادن تیم‌های پژوهشی و فناورانه.</p></article><article class="pro-tile"><b>▦ مأموریت‌های تخصصی</b><p>مسیرهای پیشرفته برای مشارکت در کارگاه‌ها، رویدادها و پروژه‌های کمیته.</p></article><article class="pro-tile"><b>⌬ کارگاه ساخت و ارائه</b><p>تمرین ارائه علمی، داوری طرح و آماده‌سازی خروجی‌های قابل ارائه.</p></article><article class="pro-tile"><b>◉ رصدخانه فرصت‌ها</b><p>پیگیری فراخوان‌ها، رویدادها و فرصت‌های رشد علمی و فناوری.</p></article><article class="pro-tile"><b>✧ نشان اعضای فعال</b><p>یک فضای اختصاصی برای هویت حرفه‌ای و مشارکت مؤثر در خانواده کمیته.</p></article>
