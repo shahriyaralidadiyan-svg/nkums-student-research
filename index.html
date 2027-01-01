@@ -203,6 +203,23 @@ html[data-theme="dark"] .pro-calendar-shell{background:#07150f;border-color:#176
 .workshop-controls{display:flex;gap:8px;flex:none}
 .workshop-controls button{width:39px;height:39px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--navy);font-size:22px;cursor:pointer;box-shadow:0 5px 18px #14264a0a}
 .workshop-controls button:hover{background:var(--navy);color:#fff}
+.workshops-content-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}
+.workshops-featured{min-width:0}
+.workshop-archive{background:#fff;border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:0 8px 26px #14264a0b;min-width:0}
+.workshop-archive-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:11px}
+.workshop-archive-head span{font-size:10px;color:var(--cyan);font-weight:800}
+.workshop-archive-head h3{font-size:16px;color:var(--navy);margin:2px 0 0}
+.workshop-archive-head>b{min-width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#edf6f7;color:#147f88;font-size:12px}
+.workshop-archive-hint{font-size:10px;color:var(--muted);margin:10px 0;line-height:1.8}
+.workshop-archive-list{display:grid;gap:5px;max-height:490px;overflow:auto;padding-left:3px;scrollbar-width:thin}
+.workshop-archive-item{display:flex;align-items:flex-start;gap:9px;width:100%;border:1px solid transparent;border-radius:10px;background:#f8fafd;padding:9px 10px;text-align:right;cursor:pointer;color:var(--navy);transition:.18s}
+.workshop-archive-item:hover,.workshop-archive-item:focus-visible{background:#eef7f7;border-color:#b9e1df;outline:none}
+.workshop-archive-item:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:var(--gold);margin-top:8px}
+.workshop-archive-item span{display:block;font-size:10px;font-weight:700;line-height:1.8}
+.workshop-archive-item small{display:block;color:var(--muted);font-size:9px;font-weight:400;margin-top:2px}
+.workshop-archive-empty{padding:18px 8px;text-align:center;color:var(--muted);font-size:10px;line-height:1.9}
+@media(max-width:980px){.workshops-content-grid{grid-template-columns:minmax(0,1fr) 250px}.workshop-rail{grid-auto-columns:calc((100% - 16px)/2)}}
+@media(max-width:700px){.workshops-content-grid{grid-template-columns:1fr}.workshop-archive-list{max-height:310px}.workshop-rail{grid-auto-columns:minmax(78%,1fr)}}
 .workshop-rail{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 32px)/3);gap:16px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#b9c8d9 transparent;padding:3px 2px 13px;direction:rtl}
 .workshop-card{scroll-snap-align:start;min-width:0;background:#fff;border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:0 8px 26px #14264a0b;cursor:pointer;transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column}
 .workshop-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
@@ -822,7 +839,16 @@ html:not([data-theme="dark"]) .committee-slogan-art .halo{border-color:#c18b2c99
    <div><span class="kicker">یادگیری، مهارت و تجربه</span><h2>کارگاه‌ها و برنامه‌های آموزشی</h2><p>پوسترها و توضیحات برنامه‌های آموزشی کمیته؛ برای دیدن جزئیات هر برنامه روی کارت آن بزنید.</p></div>
    <div class="workshop-controls"><button type="button" id="workshopPrev" aria-label="کارگاه‌های قبلی">‹</button><button type="button" id="workshopNext" aria-label="کارگاه‌های بعدی">›</button></div>
   </div>
-  <div id="workshopRail" class="workshop-rail"><div class="workshop-loading">در حال دریافت کارگاه‌ها…</div></div>
+  <div class="workshops-content-grid">
+   <div class="workshops-featured">
+    <div id="workshopRail" class="workshop-rail"><div class="workshop-loading">در حال دریافت کارگاه‌ها…</div></div>
+   </div>
+   <aside class="workshop-archive" aria-label="فهرست آرشیو کارگاه‌ها">
+    <div class="workshop-archive-head"><div><span>آرشیو کامل</span><h3>فهرست کارگاه‌ها</h3></div><b id="workshopArchiveCount">۰</b></div>
+    <p class="workshop-archive-hint">برای مشاهده اطلاعات و رسانه‌های هر برنامه، عنوان آن را انتخاب کنید.</p>
+    <div id="workshopArchiveList" class="workshop-archive-list"><div class="workshop-loading">در حال آماده‌سازی فهرست…</div></div>
+   </aside>
+  </div>
  </div>
 </section>
 <div class="workshop-modal" id="workshopDetailModal" role="dialog" aria-modal="true" aria-labelledby="workshopDetailTitle">
@@ -1416,9 +1442,22 @@ function isWorkshopPost(item){
  const text=String((item.title||'')+' '+(item.description||''));
  return /(کارگاه|وبینار|بوت.?کمپ|مدرسه\\s*(?:مجازی|آموزشی|زمستانه)|سلسله\\s*کارگاه|دوره\\s*(?:آموزشی|مهارتی)|نشست\\s*آموزشی)/i.test(text);
 }
+function renderWorkshopArchive(items){
+ const list=$('#workshopArchiveList'),count=$('#workshopArchiveCount');
+ if(!list)return;
+ if(count)count.textContent=faDigits(items.length);
+ if(!items.length){list.innerHTML='<div class="workshop-archive-empty">هنوز موردی در آرشیو موجود نیست.</div>';return}
+ list.innerHTML=items.map((item,index)=>{
+  const title=safe(item.title||'برنامه آموزشی کمیته');
+  const rawDate=parseFeedDate(item.date||item.pubDate||item.isoDate);
+  const date=rawDate?jalaliLabel(rawDate):'تاریخ ثبت نشده';
+  return `<button type="button" class="workshop-archive-item" data-archive-workshop-index="${index}"><span>${title}<small>${date}</small></span></button>`;
+ }).join('');
+}
 function renderWorkshopRail(items){
  const rail=$('#workshopRail');if(!rail)return;
  workshopItemsCache=items;
+ renderWorkshopArchive(items);
  if(!items.length){rail.innerHTML='<div class="workshop-empty">در آرشیو فعلی، برنامه آموزشی یا کارگاهی برای نمایش پیدا نشد.</div>';return}
  rail.innerHTML=items.map((item,index)=>{
   const title=safe(item.title||'برنامه آموزشی کمیته');
@@ -1465,6 +1504,7 @@ async function loadWorkshopsFeed(){
 $('#workshopPrev')?.addEventListener('click',()=>$('#workshopRail')?.scrollBy({left:-($('#workshopRail').clientWidth*.82),behavior:'smooth'}));
 $('#workshopNext')?.addEventListener('click',()=>$('#workshopRail')?.scrollBy({left:($('#workshopRail').clientWidth*.82),behavior:'smooth'}));
 $('#workshopRail')?.addEventListener('click',e=>{const card=e.target.closest('[data-workshop-index]');if(card)openWorkshopDetail(Number(card.dataset.workshopIndex))});
+$('#workshopArchiveList')?.addEventListener('click',e=>{const row=e.target.closest('[data-archive-workshop-index]');if(row)openWorkshopDetail(Number(row.dataset.archiveWorkshopIndex))});
 $('#workshopRail')?.addEventListener('keydown',e=>{const card=e.target.closest('[data-workshop-index]');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWorkshopDetail(Number(card.dataset.workshopIndex))}});
 $('#workshopDetailClose')?.addEventListener('click',closeWorkshopDetail);
 $('#workshopDetailModal')?.addEventListener('click',e=>{if(e.target.id==='workshopDetailModal')closeWorkshopDetail()});
