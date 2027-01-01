@@ -1506,4 +1506,53 @@ $('#proCalPrev')?.addEventListener('click',()=>{proCalendarCursor.setMonth(proCa
   <a id="facultyDetailChannel" class="btn dark faculty-detail-channel" href="#" target="_blank" rel="noopener noreferrer">ورود به کانال تلگرام دانشکده ↗</a>
  </div>
 </div>
+
+<script id="faculty-modal-reliable-delegation">
+/* Reliable delegated handler: works even when faculty cards are rendered before/after this script. */
+(function(){
+ const profiles={
+  "faculty-paramedicine":["کمیته تحقیقات و فناوری دانشجویی دانشکده پیراپزشکی، بستری برای آشنایی و توانمندسازی دانشجویان در فعالیت‌های پژوهشی و فناورانه است.",["آموزش مهارت‌های پژوهشی","اطلاع‌رسانی کارگاه‌ها و برنامه‌های علمی","پشتیبانی از ایده‌ها و فعالیت‌های فناورانه"]],
+  "faculty-dentistry":["کمیته تحقیقات و فناوری دانشجویی دانشکده دندان‌پزشکی، مسیر ارتباط دانشجویان با فرصت‌ها و برنامه‌های پژوهشی دانشکده است.",["تقویت مهارت‌های پژوهشی","اطلاع‌رسانی برنامه‌ها و فرصت‌های علمی","همراهی ایده‌ها و فعالیت‌های تحقیقاتی"]],
+  "faculty-medicine":["کمیته تحقیقات و فناوری دانشجویی دانشکده پزشکی، فعالیت‌های علمی و پژوهشی دانشجویان پزشکی را پشتیبانی و اطلاع‌رسانی می‌کند.",["اطلاع‌رسانی برنامه‌ها و فرصت‌های پژوهشی","آگاهی‌رسانی درباره کارگاه‌ها و رویدادهای علمی","ارتباط دانشجویان با کمیته"]],
+  "faculty-health":["کمیته تحقیقات و فناوری دانشجویی دانشکده بهداشت و تغذیه، در زمینه آموزش، پژوهش، فناوری و ارتباطات علمی دانشجویان فعالیت می‌کند.",["آموزش و ارتقای مهارت‌های پژوهشی","پشتیبانی از فعالیت‌های تحقیقاتی","اطلاع‌رسانی و تولید محتوای علمی","توسعه فناوری و پیگیری ایده‌ها"]],
+  "faculty-nursing-shirvan":["کمیته تحقیقات و فناوری دانشجویی دانشکده پرستاری و مامایی شیروان، برنامه‌های علمی و پژوهشی دانشجویان را دنبال و اطلاع‌رسانی می‌کند.",["اطلاع‌رسانی کارگاه‌ها و نشست‌های علمی","معرفی فرصت‌های پژوهشی","همراهی دانشجویان علاقه‌مند به فعالیت علمی"]],
+  "faculty-nursing-bojnord":["کمیته تحقیقات و فناوری دانشجویی دانشکده پرستاری و مامایی بجنورد، فعالیت‌های آموزشی، پژوهشی و فناورانه دانشجویان را دنبال می‌کند.",["برگزاری برنامه‌های مهارت‌افزایی","همراهی فعالیت‌های تحقیقاتی","ترجمه، تألیف و توسعه فناوری","اطلاع‌رسانی رویدادهای علمی"]]
+ };
+ function open(card){
+  const modal=document.getElementById("facultyDetailModal");
+  if(!modal)return;
+  const title=modal.querySelector("#facultyDetailTitle");
+  const desc=modal.querySelector("#facultyDetailDescription");
+  const content=modal.querySelector("#facultyDetailContent");
+  const channel=modal.querySelector("#facultyDetailChannel");
+  const p=profiles[card.id]||["اطلاعات این کمیته در حال تکمیل است.",[]];
+  if(title)title.textContent=card.dataset.facultyName||"معرفی کمیته دانشکده";
+  if(desc)desc.textContent=p[0];
+  if(content)content.innerHTML='<section class="faculty-profile-section"><h4>حوزه‌های فعالیت</h4><ul>'+p[1].map(x=>'<li>'+x+'</li>').join('')+'</ul></section>';
+  if(channel){channel.href=card.dataset.facultyChannel||"#";channel.style.display=card.dataset.facultyChannel?"inline-flex":"none";}
+  modal.classList.add("show");
+  modal.setAttribute("aria-hidden","false");
+  document.body.style.overflow="hidden";
+ }
+ function close(){
+  const modal=document.getElementById("facultyDetailModal");
+  if(!modal)return;
+  modal.classList.remove("show");modal.setAttribute("aria-hidden","true");document.body.style.overflow="";
+ }
+ document.addEventListener("click",function(e){
+  const card=e.target.closest&&e.target.closest("#faculties .faculty-card-clickable");
+  if(card){e.preventDefault();open(card);return;}
+  if(e.target.closest&&e.target.closest("#facultyDetailClose")){close();return;}
+  const modal=document.getElementById("facultyDetailModal");
+  if(modal&&e.target===modal)close();
+ });
+ document.addEventListener("keydown",function(e){
+  if(e.key==="Enter"||e.key===" "){
+   const card=e.target.closest&&e.target.closest("#faculties .faculty-card-clickable");
+   if(card){e.preventDefault();open(card);}
+  }
+  if(e.key==="Escape")close();
+ });
+})();
+</script>
 </body></html>
