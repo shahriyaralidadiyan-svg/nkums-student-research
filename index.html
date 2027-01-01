@@ -722,29 +722,32 @@ html[data-theme="dark"] .policy-search{background:#17263b;border-color:#344a64}
 html[data-theme="dark"] .policy-search input{color:#edf5ff!important}
 @media(max-width:600px){.policy-tools{align-items:stretch;flex-direction:column}.policy-search{max-width:none}.policy-result-count{text-align:right}}
 
-/* Seamless cinematic slogan section integrated with the page */
-.committee-slogan-rail{position:relative;z-index:3;max-width:1240px;margin:-40px auto 22px;padding:0 24px}
-.committee-slogan-slider{position:relative;isolation:isolate;overflow:hidden;min-height:190px;aspect-ratio:1600/235;border-radius:0;background:transparent;box-shadow:none}
-.committee-slogan-slider:before{content:"";position:absolute;inset:-45%;z-index:-1;background:radial-gradient(ellipse at 78% 48%,#17658a25 0%,transparent 44%),conic-gradient(from 20deg at 78% 50%,transparent 0 28%,#e6b84b12 31%,transparent 36% 60%,#3ac6d510 64%,transparent 70%);animation:committeeAurora 22s linear infinite;pointer-events:none}
-.committee-slogan-slider:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 77% 50%,#e8b94b24 0 1px,transparent 2px),radial-gradient(circle at 88% 25%,#a4e9ff20 0 1px,transparent 2px);background-size:70px 70px,95px 95px;pointer-events:none}
-.committee-slogan-slide{position:absolute;inset:0;display:grid;grid-template-columns:minmax(145px,22%) 2px minmax(0,1fr) minmax(130px,20%);align-items:center;gap:clamp(14px,2vw,28px);padding:clamp(12px,2vw,26px) clamp(4px,1vw,14px);direction:ltr;opacity:0;visibility:hidden;transform:translateY(9px) scale(.995);transition:opacity .9s ease,transform 1.1s cubic-bezier(.2,.7,.2,1),visibility .9s;pointer-events:none}
+/* Cosmic slogan atmosphere — seamless with the site canvas */
+.committee-slogan-rail{position:relative;z-index:3;width:100%;max-width:1240px;margin:-40px auto 18px;padding:0 24px}
+.committee-slogan-slider{position:relative;isolation:isolate;overflow:visible;min-height:174px;aspect-ratio:1600/215;border:0;border-radius:0;background:transparent;box-shadow:none}
+.committee-slogan-slider:before{content:"";position:absolute;z-index:-1;inset:-35% -12%;pointer-events:none;background:radial-gradient(ellipse at 78% 48%,var(--cosmic-glow,#69bfe52a),transparent 46%),radial-gradient(ellipse at 17% 60%,var(--cosmic-gold-glow,#d5a43b12),transparent 38%);filter:blur(18px);animation:committeeAurora 24s ease-in-out infinite alternate}
+.committee-slogan-slider:after{content:"";position:absolute;z-index:-1;inset:-12% -5%;pointer-events:none;opacity:.55;background-image:radial-gradient(circle,#e8bd8c 0 1px,transparent 1.5px),radial-gradient(circle,#8bdcf3 0 1px,transparent 1.5px);background-size:83px 83px,127px 127px;background-position:8px 19px,44px 61px;mask-image:linear-gradient(90deg,transparent,#000 20%,#000 85%,transparent)}
+.committee-slogan-slide{position:absolute;inset:0;display:grid;grid-template-columns:minmax(100px,16%) minmax(0,1fr) minmax(100px,17%);align-items:center;gap:clamp(18px,3vw,42px);padding:clamp(10px,1.7vw,22px) clamp(4px,1vw,12px);direction:ltr;opacity:0;visibility:hidden;transform:translateY(8px) scale(.996);transition:opacity .9s ease,transform 1.1s cubic-bezier(.2,.7,.2,1),visibility .9s;pointer-events:none}
 .committee-slogan-slide.is-active{opacity:1;visibility:visible;transform:translateY(0) scale(1);pointer-events:auto}
-.committee-slogan-brand{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;direction:rtl}
-.committee-slogan-brand img{width:clamp(68px,6.8vw,90px);height:clamp(68px,6.8vw,90px);object-fit:contain;padding:0;border-radius:0;background:transparent;box-shadow:none;filter:drop-shadow(0 0 14px #d7a94738)}
-.committee-slogan-brand strong{color:var(--text,#f4f7fc);font-size:clamp(9px,.85vw,12px);line-height:1.8;font-weight:700}
-.committee-slogan-divider{height:66%;width:1px;background:linear-gradient(transparent,#e9bd58a8,#55c8d2a0,transparent);box-shadow:0 0 12px #e9bd5840}
-.committee-slogan-copy{direction:rtl;text-align:right;min-width:0;max-width:650px}
-.committee-slogan-kicker{display:inline-flex;align-items:center;gap:9px;color:#75d5df;font-size:clamp(10px,.85vw,12px);font-weight:700;margin-bottom:8px}
-.committee-slogan-kicker:before{content:"";width:22px;height:2px;background:#d9ad4e;box-shadow:0 0 10px #d9ad4e}
-.committee-slogan-copy h2{margin:0;color:var(--text,#fff);font-family:Vazirmatn,Tahoma,sans-serif;font-size:clamp(20px,2.65vw,36px);font-weight:850;line-height:1.65;letter-spacing:-.035em;text-wrap:balance}
-.committee-slogan-copy h2 span{color:#dcae49;text-shadow:0 0 18px #d9a83d25}
-.committee-slogan-copy p{margin:5px 0 0;color:var(--muted,#aebfd1);font-size:clamp(10px,.95vw,13px);line-height:1.8;font-weight:400}
-.committee-slogan-art{position:relative;display:grid;place-items:center;min-width:0;min-height:120px;color:#f1c45c}
-.committee-slogan-art .halo{position:absolute;width:clamp(90px,10vw,135px);aspect-ratio:1;border:1px solid #e8bd5b60;border-radius:50%;box-shadow:0 0 28px #e8bd5b18,inset 0 0 24px #42b8d515;animation:committeeHalo 8s ease-in-out infinite}
-.committee-slogan-art .halo:before,.committee-slogan-art .halo:after{content:"";position:absolute;inset:13%;border:1px solid #5bc9d648;border-radius:50%;transform:rotate(55deg) scaleX(1.45)}
+.committee-slogan-brand{display:flex;align-items:center;justify-content:center;direction:rtl}
+.committee-slogan-brand img{display:block;width:clamp(66px,7vw,92px);height:clamp(66px,7vw,92px);object-fit:contain;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;filter:drop-shadow(0 0 13px var(--logo-glow,#d7a94755))}
+.committee-slogan-brand strong{display:none!important}
+.committee-slogan-divider{display:none}
+.committee-slogan-copy{direction:rtl;text-align:right;min-width:0;max-width:700px}
+.committee-slogan-kicker{display:inline-flex;align-items:center;gap:9px;color:var(--cosmic-accent,#2588b5);font-size:clamp(10px,.85vw,12px);font-weight:750;margin-bottom:7px}
+.committee-slogan-kicker:before{content:"";width:22px;height:2px;background:var(--cosmic-gold,#c99532);box-shadow:0 0 10px var(--cosmic-gold,#c99532)}
+.committee-slogan-copy h2{margin:0;color:var(--cosmic-text,#183653);font-family:Vazirmatn,Tahoma,sans-serif;font-size:clamp(20px,2.55vw,35px);font-weight:850;line-height:1.68;letter-spacing:-.035em;text-wrap:balance;text-shadow:0 2px 18px var(--cosmic-text-glow,#ffffff80)}
+.committee-slogan-copy h2 span{color:var(--cosmic-gold,#b77c19);text-shadow:0 0 18px #d9a83d35}
+.committee-slogan-copy p{margin:5px 0 0;color:var(--cosmic-muted,#54718a);font-size:clamp(10px,.95vw,13px);line-height:1.8;font-weight:450}
+.committee-slogan-art{position:relative;display:grid;place-items:center;min-width:0;min-height:110px;color:var(--cosmic-gold,#c99532)}
+.committee-slogan-art .halo{position:absolute;width:clamp(86px,9vw,125px);aspect-ratio:1;border:1px solid color-mix(in srgb,var(--cosmic-gold,#c99532) 55%,transparent);border-radius:50%;box-shadow:0 0 28px var(--cosmic-glow,#69bfe52a),inset 0 0 24px var(--cosmic-glow,#69bfe52a);animation:committeeHalo 8s ease-in-out infinite}
+.committee-slogan-art .halo:before,.committee-slogan-art .halo:after{content:"";position:absolute;inset:13%;border:1px solid color-mix(in srgb,var(--cosmic-accent,#2588b5) 45%,transparent);border-radius:50%;transform:rotate(55deg) scaleX(1.45)}
 .committee-slogan-art .halo:after{transform:rotate(-55deg) scaleX(1.45)}
-.committee-slogan-art .symbol{position:relative;font-size:clamp(52px,5vw,72px);line-height:1;text-shadow:0 0 22px #e8bd5b60,0 0 45px #38c4d640;filter:drop-shadow(0 7px 12px #0005)}
-@media(max-width:700px){.committee-slogan-rail{margin:-10px auto 15px;padding:0 15px}.committee-slogan-slider{aspect-ratio:auto;min-height:190px}.committee-slogan-slide{grid-template-columns:55px 1px minmax(0,1fr);gap:10px;padding:12px 2px}.committee-slogan-brand{gap:5px}.committee-slogan-brand img{width:48px;height:48px}.committee-slogan-brand strong{font-size:7px;line-height:1.6}.committee-slogan-divider{height:72%}.committee-slogan-art{display:none}.committee-slogan-copy h2{font-size:clamp(17px,4.8vw,23px);line-height:1.8}.committee-slogan-copy p{font-size:9px;margin-top:4px}.committee-slogan-kicker{font-size:9px;margin-bottom:5px}}
+.committee-slogan-art .symbol{position:relative;font-size:clamp(50px,4.8vw,68px);line-height:1;text-shadow:0 0 22px var(--cosmic-gold,#c99532),0 0 45px var(--cosmic-glow,#69bfe52a);filter:drop-shadow(0 7px 12px #0002)}
+html[data-theme="dark"] .committee-slogan-slider{--cosmic-glow:#28b8d83d;--cosmic-gold-glow:#e4b64b20;--cosmic-accent:#78d7ed;--cosmic-gold:#f0c45e;--cosmic-text:#f4f8ff;--cosmic-muted:#b5c9dc;--cosmic-text-glow:#06152d70;--logo-glow:#e3b54a66}
+html:not([data-theme="dark"]) .committee-slogan-slider{--cosmic-glow:#53bde83b;--cosmic-gold-glow:#d7a53a22;--cosmic-accent:#1684b7;--cosmic-gold:#b77c19;--cosmic-text:#173b5b;--cosmic-muted:#54718a;--cosmic-text-glow:#ffffffb8;--logo-glow:#c9953245}
+@media(max-width:700px){.committee-slogan-rail{margin:-8px auto 12px;padding:0 15px}.committee-slogan-slider{aspect-ratio:auto;min-height:164px}.committee-slogan-slide{grid-template-columns:54px minmax(0,1fr) 52px;gap:10px;padding:10px 2px}.committee-slogan-brand img{width:48px;height:48px}.committee-slogan-art{min-height:75px}.committee-slogan-art .halo{width:52px}.committee-slogan-art .symbol{font-size:38px}.committee-slogan-copy h2{font-size:clamp(16px,4.7vw,22px);line-height:1.85}.committee-slogan-copy p{font-size:9px;margin-top:4px}.committee-slogan-kicker{font-size:9px;margin-bottom:4px}}
+@media(max-width:390px){.committee-slogan-slide{grid-template-columns:44px minmax(0,1fr) 38px;gap:7px}.committee-slogan-brand img{width:40px;height:40px}.committee-slogan-art .halo{width:38px}.committee-slogan-art .symbol{font-size:30px}}
 @media(prefers-reduced-motion:reduce){.committee-slogan-slider:before,.committee-slogan-art .halo{animation:none}.committee-slogan-slide{transition:opacity .2s ease}}
 </style>
 </head>
