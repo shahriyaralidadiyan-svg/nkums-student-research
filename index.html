@@ -594,6 +594,36 @@ html[data-theme="dark"] #faculties .faculty-grid .faculty-card .faculty-logo-wra
  #faculties .faculty-grid .faculty-card .faculty-logo-wrap img{width:68px!important;height:68px!important;max-width:68px!important}
 }
 </style>
+
+<style id="faculty-logo-quality-and-night-uniform">
+/* Slightly larger, cleaner logo presentation inside the existing card layout. */
+#faculties .faculty-grid .faculty-card .faculty-logo-wrap{
+  width:96px!important;height:96px!important;min-height:96px!important;
+  flex:0 0 96px!important;
+}
+#faculties .faculty-grid .faculty-card .faculty-logo-wrap img{
+  width:94px!important;height:94px!important;max-width:94px!important;
+  object-fit:contain!important;object-position:center!important;
+  image-rendering:auto!important;
+  -webkit-backface-visibility:hidden;
+  backface-visibility:hidden;
+}
+@media(max-width:600px){
+ #faculties .faculty-grid .faculty-card{
+   grid-template-columns:78px minmax(0,1fr)!important;
+ }
+ #faculties .faculty-grid .faculty-card .faculty-logo-wrap{
+   width:78px!important;height:78px!important;min-height:78px!important;flex-basis:78px!important;
+ }
+ #faculties .faculty-grid .faculty-card .faculty-logo-wrap img{
+   width:76px!important;height:76px!important;max-width:76px!important;
+ }
+}
+/* In night mode all six logos, including the medical logo, become white. */
+html[data-theme="dark"] #faculties .faculty-grid .faculty-card .faculty-logo-wrap img{
+  filter:grayscale(1) brightness(0) invert(1) contrast(1.12)!important;
+}
+</style>
 </head>
 <body>
 <div class="pro-login" id="proLogin"><div class="pro-login-box"><div style="font-size:34px;color:#5bf39d">⌁</div><h2>درگاه اعضای فعال</h2><p style="color:#a7cdb5;font-size:13px">برای ورود به فضای اختصاصی فناوری، رمز دسترسی را وارد کن.</p><form id="proLoginForm"><input id="proPassword" type="password" placeholder="رمز ورود نسخه پرو" autocomplete="off" required><div class="pro-login-error" id="proLoginError"></div><button type="submit">ورود به دنیای فناوری</button> <button type="button" id="proCancel" style="background:#193a28">بازگشت</button></form></div></div>
