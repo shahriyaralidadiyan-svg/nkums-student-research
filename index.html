@@ -1076,7 +1076,7 @@ html:not([data-theme="dark"]) .committee-slogan-art .halo{border-color:#c18b2c99
       <div class="admin-field"><label>تا تاریخ</label><input type="text" id="reportEnd" inputmode="numeric" placeholder="۱۴۰۵/۱۲/۲۹" autocomplete="off"></div>
       <div class="admin-field"><label>وضعیت فعالیت</label><select id="reportStatus"><option value="all" selected>همه فعالیت‌ها (پیش‌فرض)</option><option value="approved">فقط تأییدشده‌ها (گزارش نهایی)</option><option value="pending">فقط در انتظار تأیید</option></select></div>
       <div class="admin-field"><label>دسته فعالیت</label><select id="reportCategory"><option value="all">همه دسته‌ها</option><option value="research-method">کارگاه روش تحقیق</option><option value="lab-method">روش‌های آزمایشگاهی</option><option value="statistics">کارگاه آمار</option><option value="article-writing">نگارش مقاله</option><option value="innovation">نوآوری، فناوری و کسب‌وکار</option><option value="presentation">ارائه علمی</option><option value="scientific-session">نشست علمی و ژورنال کلاب</option><option value="experience">پنل انتقال تجربه</option><option value="research-project">طرح تحقیقاتی مصوب</option><option value="tech-project">طرح فناورانه مصوب</option><option value="published-article">مقاله منتشرشده</option><option value="conference">ارائه در همایش</option><option value="talent">پژوهشگر برجسته کشوری (بند کاف)</option><option value="congress-school">کنگره و مدرسه فصلی</option><option value="visit">بازدید پژوهشی و فناوری</option><option value="innovation-event">آوردگاه نوآوری و فناوری</option><option value="special">فعالیت ویژه</option></select></div>
-      <button class="admin-save" id="buildReport">ساخت گزارش</button><button class="admin-cancel" id="printReport">چاپ / ذخیره PDF</button><button class="admin-cancel" id="exportReportCsv">خروجی Excel (CSV)</button>
+      <button class="admin-save" id="buildReport">ساخت گزارش فعالیت‌های ثبت‌شده</button><button class="admin-save" id="buildTelegramArchiveReport">گزارش کامل آرشیو تلگرام از ۱۴۰۵/۰۷/۰۱</button><button class="admin-cancel" id="printReport">چاپ / ذخیره PDF</button><button class="admin-cancel" id="exportReportCsv">خروجی Excel (CSV)</button>
      </div>
      <div id="reportPrintArea" class="report-output" style="margin-top:15px"><p>بازه و دسته‌بندی را انتخاب کن و روی «ساخت گزارش» بزن.</p></div>
     </div>
@@ -1237,6 +1237,36 @@ function buildPerformanceReport(){
  Object.entries(groups).forEach(([key,list])=>{html+=`<h4>${safe(reportCategories[key]||key)} (${faDigits(list.length)})</h4><ol>${list.map(x=>`<li><b>${safe(x.title)}</b> — ${reportDateLabel(x.date)}${x.role?'؛ نوع همکاری: '+safe(x.role):''}${x.level?'؛ سطح: '+safe(x.level):''}${x.count!==''&&x.count!=null?'؛ تعداد: '+faDigits(x.count):''}${x.desc?'؛ '+safe(x.desc):''}${x.announcement?`<p>لینک اطلاع‌رسانی: ${safe(x.announcement)}</p>`:''}${x.links?`<p>مستندات: ${safe(x.links).replace(/\n/g,' | ')}</p>`:''}${x.image?`<p><b>پوستر / تصویر اصلی</b><br><img src="${safe(x.image)}" alt="پوستر کارگاه" style="max-width:220px;max-height:150px;object-fit:contain"></p>`:''}${x.attendanceImage?`<p><b>لیست حضور و غیاب</b><br><img src="${safe(x.attendanceImage)}" alt="لیست حضور و غیاب" style="max-width:220px;max-height:150px;object-fit:contain"></p>`:''}${(x.eventPhotos||[]).length?`<p><b>تصاویر برگزاری</b><br>${x.eventPhotos.map(src=>`<img src="${safe(src)}" alt="تصویر برگزاری" style="max-width:180px;max-height:130px;object-fit:cover;margin:4px">`).join('')}</p>`:''}</li>`).join('')}</ol>`});
  $('#reportPrintArea').innerHTML=html;
 }
+async function buildTelegramArchiveReport(){
+ const area=$('#reportPrintArea');
+ area.innerHTML='<p>در حال دریافت آرشیو پیام‌ها و پوسترها از تلگرام...</p>';
+ try{
+  const response=await fetch('./telegram-feed.json?v='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const feed=await response.json();
+  const cutoff='2026-09-23';
+  const items=(Array.isArray(feed.items)?feed.items:[]).map(item=>({...item,_iso:parseFeedDate(item.date||item.pubDate||item.isoDate)})).filter(item=>item._iso&&item._iso>=cutoff).sort((a,b)=>a._iso.localeCompare(b._iso));
+  const pages=items.map((item,index)=>{
+   const title=String(item.title||'اطلاعیه کمیته تحقیقات و فناوری دانشجویی');
+   const caption=String(item.description||item.content||'متن پیام در آرشیو موجود نیست.');
+   const images=workshopMedia(item,'image');
+   const tg=(()=>{try{const u=new URL(String(item.link||''));return u.protocol==='https:'&&u.hostname==='t.me'?u.href:''}catch(e){return ''}})();
+   const site=workshopShareUrl(item);
+   const bale='https://ble.ir/SRC_NKUMS';
+   return '<article class="telegram-report-page" style="break-after:page;page-break-after:always;border:1px solid #dce3ed;border-radius:12px;padding:18px;margin:0 0 18px;background:#fff;color:#18243a">'+
+    '<div style="font-size:10px;color:#168d94;font-weight:800">مستند شماره '+faDigits(index+1)+' | تاریخ انتشار: '+reportDateLabel(item._iso)+'</div>'+
+    '<h3 style="font-size:17px;margin:8px 0 12px;color:#10234b">'+safe(title)+'</h3>'+
+    (images.length?'<div style="text-align:center;margin:10px 0 16px"><img src="'+safe(images[0])+'" alt="پوستر اطلاعیه" style="display:block;max-width:100%;width:auto;max-height:520px;object-fit:contain;margin:auto;border:1px solid #e3e8ef;border-radius:8px"></div>':'<p style="padding:18px;background:#f5f7fa;border-radius:8px;color:#718097">برای این پیام پوستری در آرشیو فعلی ثبت نشده است.</p>')+
+    '<h4 style="margin:12px 0 5px">متن کامل اطلاع‌رسانی</h4><div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:2.1">'+safe(caption)+'</div>'+
+    (images.length>1?'<h4>تصاویر پیوست</h4>'+images.slice(1).map(src=>'<img src="'+safe(src)+'" alt="تصویر پیوست" style="max-width:46%;max-height:220px;object-fit:contain;margin:5px">').join(''):'')+
+    '<div style="border-top:1px solid #e5eaf1;margin-top:16px;padding-top:10px;font-size:10px;line-height:2.1">'+
+    '<div>لینک اطلاع‌رسانی تلگرام: '+(tg?'<a href="'+safe(tg)+'">'+safe(tg)+'</a>':'برای این پیام موجود نیست')+'</div>'+
+    '<div>لینک اطلاع‌رسانی بله: <a href="'+bale+'">'+bale+'</a></div>'+
+    '<div>لینک همین اطلاعیه در وب‌سایت: '+(site?'<a href="'+safe(site)+'">'+safe(site)+'</a>':'در دسترس نیست')+'</div></div></article>';
+  }).join('');
+  area.innerHTML='<h3>گزارش مستندات اطلاع‌رسانی کمیته تحقیقات و فناوری دانشجویی</h3><p>آرشیو پیام‌های تلگرام و پوسترها از ۱۴۰۵/۰۷/۰۱ تا '+(items.length?reportDateLabel(items[items.length-1]._iso):'آخرین تاریخ موجود')+'</p><p>تعداد پیام‌های موجود در این بازه: '+faDigits(items.length)+'</p>'+ (pages||'<p>در آرشیو فعلی، پیام تاریخ‌دار در این بازه پیدا نشد.</p>');
+ }catch(error){area.innerHTML='<p>دریافت آرشیو انجام نشد. لطفاً اتصال سایت به فایل telegram-feed.json را بررسی کنید.</p>';console.error('Telegram archive report failed:',error)}
+}
 function downloadCsv(){const items=getReportItems(),rows=[['عنوان فعالیت','دسته‌بندی','تاریخ','نوع همکاری','تعداد','سطح','شرح','لینک مستندات'],...items.map(x=>[x.title,reportCategories[x.category]||x.category,reportDateLabel(x.date),x.role,x.count,x.level,x.desc,x.links])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='NKUMS-performance-report.csv';a.click();URL.revokeObjectURL(a.href)}
 function classifyTelegram(title,desc){const t=(title+' '+desc).toLowerCase();if(/ژورنال|نشست علم|journal club/.test(t))return 'scientific-session';if(/آمار|spss|statistics/.test(t))return 'statistics';if(/آزمایشگاه|lab|روش.?های آزمایش/.test(t))return 'lab-method';if(/مقاله|نگارش|نوشتن علمی|publication/.test(t))return 'article-writing';if(/فناور|نوآور|استارت.?آپ|کسب.?و.?کار|سیمرغ|نانوفناور/.test(t))return 'innovation';if(/ارائه علمی|سخنران|پوستر/.test(t))return 'presentation';if(/انتقال تجربه/.test(t))return 'experience';if(/روش تحقیق|مرور متون|literature review/.test(t))return 'research-method';if(/بازدید/.test(t))return 'visit';if(/کنگره|مدرسه فصلی/.test(t))return 'congress-school';return 'special'}
 function parseFeedDate(v){if(!v)return '';const s=String(v);let m=s.match(/(20\d{2})[-/](\d{1,2})[-/](\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;const d=new Date(s);return isNaN(d)?'':d.toISOString().slice(0,10)}
@@ -1271,7 +1301,7 @@ $('#performanceEditor').addEventListener('submit',async e=>{e.preventDefault();c
 $('#performanceReset').onclick=()=>{$('#performanceEditor').reset();$('#performanceEditId').value=''};
 $('#performanceSearch').addEventListener('input',renderPerformance);$('#performanceStatus').addEventListener('change',renderPerformance);
 $('#performanceRecords').addEventListener('click',e=>{const edit=e.target.closest('[data-performance-edit]'),approve=e.target.closest('[data-performance-approve]'),unapprove=e.target.closest('[data-performance-unapprove]'),del=e.target.closest('[data-performance-delete]');const id=(edit||approve||unapprove||del)?.dataset[(edit?'performanceEdit':approve?'performanceApprove':unapprove?'performanceUnapprove':'performanceDelete')];if(!id)return;const item=db.performance.find(x=>x.id===id);if(!item)return;if(edit){$('#performanceEditId').value=id;['Title','Category','Date','Role','Count','Level','Desc','Links','Announcement'].forEach(k=>{const el=$('#performance'+k);if(el)el.value=k==='Date'?jalaliLabel(item.date):item[k.toLowerCase()]??''});switchAdminView('reports');return}if(approve)item.status='approved';if(unapprove)item.status='pending';if(del&&confirm('این فعالیت حذف شود؟'))db.performance=db.performance.filter(x=>x.id!==id);else if(del)return;persist();renderPerformance()});
-$('#buildReport').onclick=buildPerformanceReport;$('#reportStatus')?.addEventListener('change',buildPerformanceReport);$('#printReport').onclick=()=>{if(!$('#reportPrintArea').querySelector('h3'))buildPerformanceReport();window.print()};$('#exportReportCsv').onclick=downloadCsv;$('#reportPeriod').onchange=periodDefaults;$('#importTelegramReports').onclick=importTelegramReports;
+$('#buildReport').onclick=buildPerformanceReport;$('#buildTelegramArchiveReport').onclick=buildTelegramArchiveReport;$('#reportStatus')?.addEventListener('change',buildPerformanceReport);$('#printReport').onclick=()=>{if(!$('#reportPrintArea').querySelector('h3'))buildPerformanceReport();window.print()};$('#exportReportCsv').onclick=downloadCsv;$('#reportPeriod').onchange=periodDefaults;$('#importTelegramReports').onclick=importTelegramReports;
 
 const editorMap={
  courses:{form:'courseEditor',fields:{title:'courseTitle',desc:'courseDesc',cat:'courseCat',date:'courseDate',url:'courseUrl'},list:'#coursesList',section:'#courseGrid',type:'course'},
