@@ -1546,42 +1546,80 @@ $('#proCalPrev')?.addEventListener('click',()=>{proCalendarCursor.setMonth(proCa
 })();
 
 
-/* English language switch: translate site text nodes and preserve the selected language */
+/* Site-wide Persian / English language switch. Handles static and dynamically rendered UI. */
 (function(){
  const dictionary={
  "دانشگاه علوم پزشکی و خدمات بهداشتی درمانی خراسان شمالی":"North Khorasan University of Medical Sciences",
+ "دانشگاه علوم پزشکی خراسان شمالی":"North Khorasan University of Medical Sciences",
  "درگاه معرفی، آموزش و توانمندسازی دانشجویان":"Student Gateway for Learning & Empowerment",
  "کمیته تحقیقات و فناوری دانشجویی":"Student Research & Technology Committee",
- "معرفی کمیته":"About the Committee","کارگاه‌ها":"Workshops","هسته‌ها":"Research Units","آموزش و دوره‌ها":"Learning & Courses","آیین‌نامه‌ها":"Regulations","اخبار و دستاوردها":"News & Achievements","پرسش‌های متداول":"FAQs","دانشکده‌ها⌄":"Faculties⌄","پرستاری و مامایی بجنورد":"Nursing & Midwifery (Bojnord)","پرستاری و مامایی شیروان":"Nursing & Midwifery (Shirvan)","پزشکی":"Medicine","دندان‌پزشکی":"Dentistry","بهداشت و تغذیه":"Health & Nutrition","پیراپزشکی":"Paramedicine","معرفی اعضا":"Members","⚙ پنل مدیر":"⚙ Admin Panel","گالری تصاویر":"Photo Gallery","تقویم برنامه‌ها":"Events Calendar",
- "☾ حالت شب":"☾ Dark Mode","☀ حالت روز":"☀ Light Mode","✦ ورود اعضای فعال":"✦ Active Members","عضویت در کمیته":"Join the Committee","عضویت در کمیته ←":"Join the Committee →",
- "✦ درگاه جامع دانشجویی پژوهش و فناوری":"✦ Student Research & Technology Portal","ایده‌های بزرگ،":"Big Ideas,","از تو شروع می‌شوند.":"Start With You.","به جمع ما بپیوند":"Join Us","مسیر یادگیری من":"My Learning Path","برای دانشجویان علاقه‌مند به یادگیری، تجربه‌کردن و ساختن آینده‌ای بهتر.":"For students eager to learn, explore, and build a better future.",
- "معرفی و آشنایی":"About & Introduction","چرا به کمیته بپیوندیم؟":"Why Join the Committee?","حوزه‌های فعالیت":"Areas of Activity","مسیر یادگیری":"Learning Path","تقویم برگزاری برنامه‌ها":"Events Calendar","گالری تصاویر کمیته":"Committee Photo Gallery","قاب‌هایی از فعالیت‌ها":"Moments from Our Activities","راهنمای سریع":"Quick Guide","پرسش‌های متداول":"Frequently Asked Questions","قدم اول را بردار":"Take the First Step","ایده‌ات را جدی بگیر.":"Take Your Idea Seriously.","جای تو در این مسیر خالی است.":"Your Place Is Here.",
- "جزئیات رویدادها":"Event Details","برای مشاهده رویدادها، ابتدا روی یکی از روزهای تقویم کلیک کنید.":"Click a calendar day to view its events.","همه":"All","پیش‌رو":"Upcoming","برگزارشده":"Completed","ماه قبل":"Previous Month","ماه بعد":"Next Month",
- "شنبه":"Saturday","یکشنبه":"Sunday","دوشنبه":"Monday","سه‌شنبه":"Tuesday","چهارشنبه":"Wednesday","پنجشنبه":"Thursday","جمعه":"Friday",
- "ورود به دنیای فناوری":"Enter Technology Hub","بازگشت":"Back","درگاه اعضای فعال":"Active Members Portal","خروج از نسخه پرو":"Exit Pro Area"
+ "کمیته تحقیقات و فناوری دانشجویی دانشگاه علوم پزشکی خراسان شمالی":"Student Research & Technology Committee, NKUMS",
+ "معرفی کمیته":"About the Committee","کارگاه‌ها":"Workshops","هسته‌ها":"Research Units","آموزش و دوره‌ها":"Learning & Courses","آیین‌نامه‌ها":"Regulations","اخبار و دستاوردها":"News & Achievements","پرسش‌های متداول":"FAQs","دانشکده‌ها":"Faculties","پرستاری و مامایی بجنورد":"Nursing & Midwifery (Bojnord)","پرستاری و مامایی شیروان":"Nursing & Midwifery (Shirvan)","پزشکی":"Medicine","دندان‌پزشکی":"Dentistry","بهداشت و تغذیه":"Health & Nutrition","پیراپزشکی":"Paramedicine","معرفی اعضا":"Members","پنل مدیر":"Admin Panel","گالری تصاویر":"Photo Gallery","تقویم برنامه‌ها":"Events Calendar",
+ "حالت شب":"Dark Mode","حالت روز":"Light Mode","ورود اعضای فعال":"Active Members","عضویت در کمیته":"Join the Committee",
+ "ایده‌های بزرگ،":"Big Ideas,","از تو شروع می‌شوند.":"Start With You.","به جمع ما بپیوند":"Join Us","مسیر یادگیری من":"My Learning Path","برای دانشجویان علاقه‌مند به یادگیری، تجربه‌کردن و ساختن آینده‌ای بهتر.":"For students eager to learn, explore, and build a better future.",
+ "معرفی و آشنایی":"About & Introduction","چرا به کمیته بپیوندیم؟":"Why Join the Committee?","حوزه‌های فعالیت":"Areas of Activity","مسیر یادگیری":"Learning Path","تقویم برگزاری برنامه‌ها":"Events Calendar","گالری تصاویر کمیته":"Committee Photo Gallery","قاب‌هایی از فعالیت‌ها":"Moments from Our Activities","راهنمای سریع":"Quick Guide","قدم اول را بردار":"Take the First Step","ایده‌ات را جدی بگیر.":"Take Your Idea Seriously.","جای تو در این مسیر خالی است.":"Your Place Is Here.",
+ "یادگیری، مهارت و تجربه":"Learning, Skills & Experience","کارگاه‌ها و برنامه‌های آموزشی":"Workshops & Learning Programs","پوسترها و توضیحات برنامه‌های آموزشی کمیته؛ برای دیدن جزئیات هر برنامه روی کارت آن بزنید.":"Explore the committee's workshops and learning programs. Select a card to view its details.",
+ "فهرست کارگاه‌ها":"Workshop Directory","آرشیو کامل":"Full Archive","برای مشاهده اطلاعات و رسانه‌های هر برنامه، عنوان آن را انتخاب کنید.":"Select a workshop title to view its details and media.","در حال دریافت کارگاه‌ها…":"Loading workshops…","در حال آماده‌سازی فهرست…":"Preparing the directory…","جزئیات برنامه":"Program Details","جزئیات رویدادها":"Event Details","برای مشاهده رویدادها، ابتدا روی یکی از روزهای تقویم کلیک کنید.":"Click a calendar day to view its events.",
+ "همه":"All","پیش‌رو":"Upcoming","برگزارشده":"Completed","ماه قبل":"Previous Month","ماه بعد":"Next Month","شنبه":"Saturday","یکشنبه":"Sunday","دوشنبه":"Monday","سه‌شنبه":"Tuesday","چهارشنبه":"Wednesday","پنجشنبه":"Thursday","جمعه":"Friday",
+ "هسته آموزش":"Education Unit","هسته پژوهش":"Research Unit","هسته فناوری و ثبت اختراع":"Technology & Intellectual Property Unit","هسته تألیف و ترجمه کتاب":"Book Writing & Translation Unit","هسته انفورماتیک":"IT Unit","هسته روابط عمومی":"Public Relations Unit",
+ "نقشه راه دانشجو":"Student Roadmap","از کجا شروع کنم؟":"Where Should I Start?","قرار نیست از روز اول همه‌چیز را بلد باشی. مسیر را قدم‌به‌قدم طی کن.":"You don't need to know everything from day one. Take the journey step by step.","علاقه‌ات را پیدا کن":"Discover Your Interests","مهارت پایه را یاد بگیر":"Build Foundational Skills","در یک فعالیت مشارکت کن":"Get Involved","تجربه‌ات را توسعه بده":"Build on Your Experience",
+ "آکادمی دانشجویی":"Student Academy","دوره‌ها و مسیرهای یادگیری":"Courses & Learning Paths","پژوهش":"Research","فناوری":"Technology","تألیف و ترجمه":"Writing & Translation","مهارت عمومی":"General Skills","علاقه‌مندم به دوره‌های مشابه":"I'm interested in similar courses","موردی با این عبارت پیدا نشد.":"No matching results were found.",
+ "کتابخانه اسناد و قوانین":"Policies & Documents Library","آیین‌نامه‌ها، دستورالعمل‌ها و فرم‌ها":"Regulations, Guidelines & Forms","نمایش همه اسناد":"Show All Documents","توجه:":"Note:",
+ "روایت فعالیت‌ها":"Our Activities","اخبار، رویدادها و دستاوردها":"News, Events & Achievements","رویداد ملی":"National Event","توانمندسازی":"Empowerment","فعالیت علمی":"Academic Activity","گزارش عملکرد":"Activity Report",
+ "برنامه‌ریزی و مرور رویدادها":"Plan & Review Events","ببینید چه برنامه‌هایی برگزار شده و چه رویدادهایی در پیش است.":"See past activities and upcoming events.","تقویم":"Calendar","برنامه پیش‌رو":"Upcoming Event","امروز":"Today",
+ "تصاویر کارگاه‌ها، نشست‌ها، بازدیدها و دستاوردهای دانشجویی":"Photos of workshops, meetings, visits, and student achievements","تصویری هنوز به گالری اضافه نشده است.":"No images have been added to the gallery yet.",
+ "پاسخ‌های اولیه برای دانشجویانی که تازه با کمیته آشنا شده‌اند.":"Answers to common questions for students new to the committee.",
+ "برای عضویت باید سابقه پژوهشی داشته باشم؟":"Do I need research experience to join?","اگر هنوز ایده پژوهشی ندارم، از کجا شروع کنم؟":"Where should I start if I don't have a research idea yet?","آیا می‌توانم در بیش از یک هسته فعالیت کنم؟":"Can I participate in more than one unit?","گواهی شرکت در کارگاه‌ها چگونه صادر می‌شود؟":"How are workshop certificates issued?","برای ثبت طرح فناورانه یا اختراع به کجا مراجعه کنم؟":"Where can I submit a technology project or patent idea?",
+ "نام و نام خانوادگی":"Full Name","شماره تماس":"Phone Number","رشته تحصیلی":"Field of Study","دانشکده":"Faculty","هسته مورد علاقه":"Preferred Unit","توضیحات":"Details","ارسال درخواست":"Submit Request","درخواست عضویت":"Membership Request",
+ "اطلاعات با موفقیت ذخیره شد.":"Information saved successfully.","این مورد از سایت حذف شود؟":"Are you sure you want to remove this item from the site?","درخواست در این مرورگر ثبت شد.":"Your request was saved in this browser.","رمز ورود درست نیست.":"Incorrect password.","بازگشت":"Back","خروج از نسخه پرو":"Exit Pro Area","درگاه اعضای فعال":"Active Members Portal",
+ "ورود به دنیای فناوری":"Enter Technology Hub","ثبت":"Save","ذخیره":"Save","حذف":"Delete","ویرایش":"Edit","بستن":"Close","لغو":"Cancel","جست‌وجو":"Search","جستجو":"Search","افزودن":"Add","مشاهده بیشتر":"Read More","مشاهده سند / مرجع":"View Document / Source","اطلاعات بیشتر":"More Information","هنوز رویدادی ثبت نشده است.":"No events have been added yet.","فهرست رسمی اعضا هنوز بارگذاری نشده است.":"The official member list has not been uploaded yet.",
+ "در حال بارگذاری…":"Loading…","در حال دریافت اطلاعات…":"Loading information…","نمایش کمتر":"Show Less","نمایش همه":"Show All","انتخاب فایل":"Choose File","هیچ فایلی انتخاب نشده":"No file selected","پست اصلی":"Original Post","آرشیو کانال تلگرام":"Telegram Channel Archive"
  };
+ const keys=Object.keys(dictionary).sort((a,b)=>b.length-a.length);
  const original=new WeakMap();
+ function translateText(node,english){
+  if(!original.has(node))original.set(node,node.nodeValue);
+  const source=original.get(node);
+  if(!source||!source.trim())return;
+  if(!english){node.nodeValue=source;return;}
+  let value=source;
+  keys.forEach(fa=>{if(value.includes(fa))value=value.split(fa).join(dictionary[fa]);});
+  node.nodeValue=value;
+ }
+ function translateElement(el,english){
+  if(el.nodeType===Node.TEXT_NODE){translateText(el,english);return;}
+  if(el.nodeType!==Node.ELEMENT_NODE)return;
+  const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);const nodes=[];
+  while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>translateText(n,english));
+  ["placeholder","title","aria-label"].forEach(attr=>{
+   if(!el.hasAttribute(attr))return;
+   const key="data-fa-"+attr.replace("aria-","");if(!el.hasAttribute(key))el.setAttribute(key,el.getAttribute(attr));
+   const source=el.getAttribute(key);let value=source;
+   if(english)keys.forEach(fa=>{if(value.includes(fa))value=value.split(fa).join(dictionary[fa]);});
+   el.setAttribute(attr,value);
+  });
+ }
  function setLanguage(lang){
-  const english=lang==="en";document.documentElement.lang=english?"en":"fa";document.document.documentElement.dir=english?"ltr":"rtl";
-  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-  nodes.forEach(node=>{
-   if(!original.has(node))original.set(node,node.nodeValue);
-   const fa=original.get(node).trim();
-   if(!fa)return;
-   const en=dictionary[fa];
-   if(en)node.nodeValue=english?node.nodeValue.replace(fa,en):original.get(node);
-  });
-  document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(el=>{
-   if(!el.dataset.faPlaceholder)el.dataset.faPlaceholder=el.placeholder;
-   const en=dictionary[el.dataset.faPlaceholder];if(en)el.placeholder=english?en:el.dataset.faPlaceholder;
-  });
-  const btn=document.getElementById("languageToggle");if(btn){btn.textContent=english?"فا":"EN";btn.setAttribute("aria-label",english?"Switch to Persian":"Switch to English")}
+  const english=lang==="en";
+  document.documentElement.lang=english?"en":"fa";
+  document.documentElement.dir=english?"ltr":"rtl";
+  translateElement(document.body,english);
+  const btn=document.getElementById("languageToggle");
+  if(btn){btn.textContent=english?"فا":"EN";btn.setAttribute("aria-label",english?"Switch to Persian":"Switch to English");}
   document.body.classList.toggle("site-english",english);
   try{localStorage.setItem("nkums_src_language",english?"en":"fa")}catch(e){}
  }
  const btn=document.getElementById("languageToggle");
- if(btn){let current="fa";try{current=localStorage.getItem("nkums_src_language")||"fa"}catch(e){};setLanguage(current);btn.addEventListener("click",()=>setLanguage(document.documentElement.lang==="en"?"fa":"en"))}
+ let current="fa";try{current=localStorage.getItem("nkums_src_language")||"fa"}catch(e){}
+ setLanguage(current);
+ if(btn)btn.addEventListener("click",()=>setLanguage(document.documentElement.lang==="en"?"fa":"en"));
+ const observer=new MutationObserver(records=>{
+  const english=document.documentElement.lang==="en";
+  if(!english)return;
+  records.forEach(record=>record.addedNodes.forEach(node=>translateElement(node,true)));
+ });
+ observer.observe(document.body,{childList:true,subtree:true});
 })();
 
 // معرفی تفصیلی کمیته‌های دانشکده‌ای؛ پس از آماده‌شدن کامل DOM متصل می‌شود.
