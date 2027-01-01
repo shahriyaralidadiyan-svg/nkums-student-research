@@ -673,6 +673,15 @@ html[data-theme="dark"] .faculty-profile-section ul{color:#c2d0e2}
 html[data-theme="dark"] .faculty-contact-row{background:#192b42;border-color:#3a506a}
 html[data-theme="dark"] .faculty-contact-row b{color:#edf5ff}
 </style>
+<style id="faculty-modal-header-logo-and-close">
+.faculty-modal-head{gap:16px;align-items:center}
+.faculty-modal-identity{display:flex;align-items:center;gap:13px;min-width:0}
+.faculty-detail-logo{display:block;width:68px;height:68px;flex:0 0 68px;object-fit:contain;border:0!important;border-radius:0!important;background:transparent!important;padding:0!important}
+.faculty-modal-close{background:#d93636!important;color:#fff!important;border:1px solid #c62828!important;font-size:23px!important;font-weight:800;box-shadow:0 3px 10px #d936362b}
+.faculty-modal-close:hover{background:#b91c1c!important;transform:scale(1.05)}
+html[data-theme="dark"] .faculty-modal-close{background:#d93636!important;color:#fff!important}
+@media(max-width:480px){.faculty-detail-logo{width:56px;height:56px;flex-basis:56px}.faculty-modal-identity{gap:9px}}
+</style>
 </head>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><filter id="facultyLogoSharpen" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" kernelMatrix="0 -0.12 0 -0.12 1.48 -0.12 0 -0.12 0" preserveAlpha="true"/></filter></svg>
 <body>
@@ -1500,7 +1509,7 @@ $('#proCalPrev')?.addEventListener('click',()=>{proCalendarCursor.setMonth(proCa
 </script>
 <div class="modal" id="facultyDetailModal" aria-hidden="true">
  <div class="modalbox faculty-detail-box" role="dialog" aria-modal="true" aria-labelledby="facultyDetailTitle">
-  <div class="modalhead"><div><div class="kicker">شبکه دانشکده‌ها</div><h3 id="facultyDetailTitle" style="margin:4px 0 0;color:var(--navy)">معرفی کمیته دانشکده</h3></div><button class="close" id="facultyDetailClose" type="button" aria-label="بستن">×</button></div>
+  <div class="modalhead faculty-modal-head"><div class="faculty-modal-identity"><img id="facultyDetailLogo" class="faculty-detail-logo" alt="نشان دانشکده"><div><div class="kicker">شبکه دانشکده‌ها</div><h3 id="facultyDetailTitle" style="margin:4px 0 0;color:var(--navy)">معرفی کمیته دانشکده</h3></div></div><button class="close faculty-modal-close" id="facultyDetailClose" type="button" aria-label="بستن">×</button></div>
   <p id="facultyDetailDescription" class="faculty-detail-description">اطلاعات تکمیلی این کمیته در حال آماده‌سازی است.</p>
   <div class="faculty-detail-content" id="facultyDetailContent"><div class="faculty-detail-placeholder">بخش معرفی اعضا، فعالیت‌ها و دستاوردهای کمیته در این قسمت تکمیل خواهد شد.</div></div>
   <a id="facultyDetailChannel" class="btn dark faculty-detail-channel" href="#" target="_blank" rel="noopener noreferrer">ورود به کانال تلگرام دانشکده ↗</a>
@@ -1526,6 +1535,9 @@ $('#proCalPrev')?.addEventListener('click',()=>{proCalendarCursor.setMonth(proCa
   const content=modal.querySelector("#facultyDetailContent");
   const channel=modal.querySelector("#facultyDetailChannel");
   const p=profiles[card.id]||["اطلاعات این کمیته در حال تکمیل است.",[]];
+  const logo=modal.querySelector("#facultyDetailLogo");
+  const cardLogo=card.querySelector(".faculty-logo-wrap img");
+  if(logo){logo.src=cardLogo?cardLogo.src:"";logo.alt="نشان "+(card.dataset.facultyName||"دانشکده");logo.style.display=cardLogo?"block":"none";}
   if(title)title.textContent=card.dataset.facultyName||"معرفی کمیته دانشکده";
   if(desc)desc.textContent=p[0];
   if(content)content.innerHTML='<section class="faculty-profile-section"><h4>حوزه‌های فعالیت</h4><ul>'+p[1].map(x=>'<li>'+x+'</li>').join('')+'</ul></section>';
