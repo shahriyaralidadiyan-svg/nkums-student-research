@@ -1286,7 +1286,7 @@ async function downloadAutumnPptx(){
   const W=13.333,H=7.5;
   const addFooter=(slide,n)=>{slide.addShape(pptx.ShapeType.line,{x:.45,y:7.12,w:12.4,h:0,line:{color:C.line,width:1}});slide.addText('کمیته تحقیقات و فناوری دانشجویی | دانشگاه علوم پزشکی خراسان شمالی',{x:.55,y:7.18,w:10.7,h:.16,fontFace:'Arial',fontSize:7,color:C.muted,align:'right',margin:0,rtlMode:true});slide.addText(String(n),{x:12.1,y:7.16,w:.6,h:.18,fontSize:8,color:C.teal,align:'center',margin:0})};
   const imageData=async url=>{try{const res=await fetch(url,{mode:'cors'});if(!res.ok)throw 0;const blob=await res.blob();return await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(blob)})}catch(e){return ''}};
-  const addImageFit=(slide,data,x,y,w,h)=>{if(!data)return;slide.addImage({data,...pptx.define.imageSizingContain(data,x,y,w,h)})};
+  const addImageFit=async(slide,data,x,y,w,h)=>{if(!data)return;const img=new Image();img.src=data;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject});const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;slide.addImage({data,x:x+(w-dw)/2,y:y+(h-dh)/2,w:dw,h:dh})};
   const cover=pptx.addSlide();cover.background={color:C.navy};
   cover.addShape(pptx.ShapeType.rect,{x:0,y:0,w:W,h:.16,fill:{color:C.gold},line:{color:C.gold}});
   cover.addShape(pptx.ShapeType.rect,{x:.7,y:1.05,w:11.95,h:5.2,rectRadius:.12,fill:{color:'17385F'},line:{color:'315477',width:1.2}});
@@ -1316,7 +1316,7 @@ async function downloadAutumnPptx(){
    slide.addShape(pptx.ShapeType.line,{x:.55,y:1.43,w:12.2,h:0,line:{color:C.line,width:1}});
    slide.addText('متن کامل اطلاع‌رسانی',{x:5.05,y:1.62,w:7.7,h:.3,fontSize:13,bold:true,color:C.teal,align:'right',rtlMode:true,margin:0});
    slide.addText(caption,{x:5.05,y:2.02,w:7.7,h:3.9,fontSize:11,color:C.ink,align:'right',valign:'top',rtlMode:true,breakLine:false,fit:'shrink',margin:.08,paraSpaceAfterPt:4});
-   if(data[0])addImageFit(slide,data[0].data,.55,1.65,4.2,4.65);
+   if(data[0])await addImageFit(slide,data[0].data,.55,1.65,4.2,4.65);
    else{slide.addShape(pptx.ShapeType.roundRect,{x:.65,y:2.3,w:4.0,h:2.6,rectRadius:.1,fill:{color:C.pale},line:{color:C.line}});slide.addText('پوستر در آرشیو موجود نیست',{x:.85,y:3.35,w:3.6,h:.35,fontSize:12,color:C.muted,align:'center',rtlMode:true,margin:0})}
    const linkY=6.35;
    const linkRows=[['تلگرام',tg],['بله',bale],['صفحه اختصاصی سایت',site]];
@@ -1327,7 +1327,7 @@ async function downloadAutumnPptx(){
    for(let k=0;k<extras.length;k+=4){
     const extraSlide=pptx.addSlide();extraSlide.background={color:C.white};
     extraSlide.addText('تصاویر پیوست | '+title,{x:.55,y:.42,w:12.2,h:.42,fontSize:16,bold:true,color:C.navy,align:'right',rtlMode:true,fit:'shrink',margin:0});
-    extras.slice(k,k+4).forEach((entry,j)=>{const x=.65+(j%2)*6.1,y=1.15+Math.floor(j/2)*2.75;addImageFit(extraSlide,entry.data,x,y,5.7,2.45)});
+    for(let j=0;j<extras.slice(k,k+4).length;j++){const entry=extras[k+j],x=.65+(j%2)*6.1,y=1.15+Math.floor(j/2)*2.75;await addImageFit(extraSlide,entry.data,x,y,5.7,2.45)}
     addFooter(extraSlide,++slideNo);
    }
   }
