@@ -1,7 +1,7 @@
 {
   "channel": "SRC_NKUMS",
   "archive_from": "2026-08-23",
-  "updated_at": "2027-01-01 12:18 UTC",
+  "updated_at": "2027-01-01 13:31 UTC",
   "items": [
     {
       "id": "2585",
@@ -17,9 +17,19 @@
         {
           "type": "image",
           "url": "media/telegram/bd108eec0c5fca642fbae090.jpg"
+        },
+        {
+          "type": "image",
+          "url": "media/telegram/d3a2d9e7024c666a449b8c9a.jpg"
+        },
+        {
+          "type": "image",
+          "url": "media/telegram/bd108eec0c5fca642fbae090.jpg"
         }
       ],
       "images": [
+        "media/telegram/d3a2d9e7024c666a449b8c9a.jpg",
+        "media/telegram/bd108eec0c5fca642fbae090.jpg",
         "media/telegram/d3a2d9e7024c666a449b8c9a.jpg",
         "media/telegram/bd108eec0c5fca642fbae090.jpg"
       ],
