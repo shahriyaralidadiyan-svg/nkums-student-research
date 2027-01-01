@@ -91,11 +91,54 @@ def extract_media(item, description_html):
     return media
 
 
+def parse_public_channel_posts(page):
+    """Build full post records from Telegram's public preview, not only its media."""
+    page = html.unescape(page or "")
+    markers = list(re.finditer(r'data-post=["\\']SRC_NKUMS/(\\d+)["\\']', page))
+    posts = []
+    for i, marker in enumerate(markers):
+        end = markers[i + 1].start() if i + 1 < len(markers) else len(page)
+        chunk = page[marker.start():end]
+        post_id = marker.group(1)
+        text_match = re.search(
+            r'<div[^>]+class=["\\'][^"\\']*tgme_widget_message_text[^"\\']*["\\'][^>]*>(.*?)</div>',
+            chunk, re.I | re.S
+        )
+        body = clean_html(text_match.group(1)) if text_match else ""
+        if not body:
+            continue
+        time_match = re.search(r'<time[^>]+datetime=["\\']([^"\\']+)["\\']', chunk, re.I)
+        date = time_match.group(1) if time_match else ""
+        media = []
+        for match in re.findall(
+            r'(?:background-image\\s*:\\s*url\\(["\\']?|<img[^>]+(?:src|srcset|data-src)=["\\'])(https://[^"\\')\\s,]+)',
+            chunk, re.I
+        ):
+            add_media(media, "image", match)
+        for match in re.findall(r'<video[^>]+src=["\\'](https://[^"\\']+)', chunk, re.I):
+            add_media(media, "video", match)
+        for match in re.findall(r'<source[^>]+src=["\\'](https://[^"\\']+)', chunk, re.I):
+            if re.search(r'\\.(mp4|webm|mov)(?:\\?|$)', match, re.I):
+                add_media(media, "video", match)
+        first_line = next((line.strip() for line in body.splitlines() if line.strip()), "پست کانال کمیته")
+        title = first_line[:150]
+        posts.append({
+            "id": post_id,
+            "title": title,
+            "description": body,
+            "link": f"https://t.me/SRC_NKUMS/{post_id}",
+            "date": date,
+            "media": media,
+        })
+    return posts
+
+
 def enrich_from_public_channel(items):
-    """Supplement RSS media using Telegram's public channel preview."""
+    """Read posts and media from Telegram's public channel preview."""
+
     req = urllib.request.Request(CHANNEL_URL, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(req, timeout=35) as response:
+        with urllib.request.urlopen(req, timeout=55) as response:
             page = html.unescape(response.read().decode("utf-8", "replace"))
     except Exception as exc:
         print(f"Telegram public preview unavailable: {exc}")
@@ -124,6 +167,7 @@ def enrich_from_public_channel(items):
             add_media(post["media"], kind, url)
             added += len(post["media"]) - before
     print(f"Additional media found in Telegram public preview: {added}")
+    return items
 
 
 def parse_date(value):
@@ -254,7 +298,7 @@ def main():
     })
     new_items = []
     try:
-        with urllib.request.urlopen(request, timeout=45) as response:
+        with urllib.request.urlopen(request, timeout=25) as response:
             raw = response.read()
         root = ET.fromstring(raw)
         channel = root.find("channel")
@@ -278,7 +322,9 @@ def main():
     except Exception as exc:
         print(f"RSS source unavailable; keeping previous archive and checking Telegram preview: {exc}")
 
-    enrich_from_public_channel(new_items)
+    preview_items = enrich_from_public_channel(new_items)
+    if isinstance(preview_items, list):
+        new_items = preview_items
     posts = merge_posts(old_items, new_items)
 
     # Mirror every retained attachment, including older archive entries, to this repository.
