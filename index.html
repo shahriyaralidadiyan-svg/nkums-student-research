@@ -682,6 +682,19 @@ html[data-theme="dark"] .faculty-contact-row b{color:#edf5ff}
 html[data-theme="dark"] .faculty-modal-close{background:#d93636!important;color:#fff!important}
 @media(max-width:480px){.faculty-detail-logo{width:56px;height:56px;flex-basis:56px}.faculty-modal-identity{gap:9px}}
 </style>
+<style id="policy-library-compact-search">
+.policy-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 18px}
+.policy-search{display:flex;align-items:center;gap:10px;flex:1;max-width:560px;min-height:46px;padding:0 15px;border:1px solid var(--line,#dce4ed);border-radius:14px;background:var(--card,#fff);color:var(--muted)}
+.policy-search>span{font-size:25px;line-height:1;color:var(--teal,#15999a)}
+.policy-search input{width:100%;border:0!important;outline:none!important;background:transparent!important;color:var(--ink,#17263b)!important;font:inherit;font-size:13px}
+.policy-result-count{font-size:11px;color:var(--muted);white-space:nowrap}
+#policyGrid .policy-card.policy-collapsed{display:none!important}
+.policy-more-wrap{display:flex;justify-content:center;margin:20px 0 4px}
+.policy-show-more{min-width:190px;cursor:pointer}
+html[data-theme="dark"] .policy-search{background:#17263b;border-color:#344a64}
+html[data-theme="dark"] .policy-search input{color:#edf5ff!important}
+@media(max-width:600px){.policy-tools{align-items:stretch;flex-direction:column}.policy-search{max-width:none}.policy-result-count{text-align:right}}
+</style>
 </head>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><filter id="facultyLogoSharpen" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" kernelMatrix="0 -0.12 0 -0.12 1.48 -0.12 0 -0.12 0" preserveAlpha="true"/></filter></svg>
 <body>
@@ -766,6 +779,7 @@ html[data-theme="dark"] .faculty-modal-close{background:#d93636!important;color:
 </div><p id="noCourses" style="display:none;color:var(--muted);font-size:13px">موردی با این عبارت پیدا نشد.</p></div></section>
 <section class="policy" id="regulations"><div class="wrap"><div class="section-head"><div><div class="kicker">کتابخانه اسناد و قوانین</div><h2>آیین‌نامه‌ها، دستورالعمل‌ها و فرم‌ها</h2></div><p>این بخش برای دسترسی یکپارچه به اسناد معتبر طراحی شده است. فایل‌ها باید با نسخه رسمی و تاریخ اعتبار بارگذاری شوند؛ موارد زیر فهرست موضوعی اولیه‌اند.</p></div>
 <div class="filters" id="policyFilters"><button class="filter active" data-filter="all">همه اسناد</button><button class="filter" data-filter="research">پژوهش و مقاله</button><button class="filter" data-filter="tech">فناوری و اختراع</button><button class="filter" data-filter="talent">استعداد درخشان</button><button class="filter" data-filter="ethics">اخلاق پژوهش</button><button class="filter" data-filter="student">امور دانشجویی</button></div>
+<div class="policy-tools"><label class="policy-search"><span aria-hidden="true">⌕</span><input id="policySearch" type="search" placeholder="جست‌وجوی آیین‌نامه، دستورالعمل یا فرم..." autocomplete="off" aria-label="جست‌وجو در اسناد"></label><span class="policy-result-count" id="policyResultCount" aria-live="polite"></span></div>
 <div class="grid2" id="policyGrid">
 <div class="card policy-card" data-cat="tech"><div class="iconbox">✧</div><div><h3>ضوابط ثبت اختراع و مالکیت فکری</h3><p>راهنمای جست‌وجوی پیشینه، اظهارنامه، ادعاها، ارزیابی نوآوری، مالکیت و حقوق پدیدآورندگان.</p><span class="status">در انتظار بارگذاری آخرین نسخه رسمی</span><br><a href="https://iripo.ssaa.ir/" target="_blank" rel="noopener">درگاه مرکز مالکیت معنوی ←</a></div></div>
 <div class="card policy-card" data-cat="tech"><div class="iconbox">⚙</div><div><h3>دستورالعمل ثبت و حمایت از طرح‌های فناورانه دانشگاهی</h3><p>فرآیند پیشنهاد طرح، داوری، تصویب، حمایت مالی، گزارش پیشرفت، ساخت نمونه اولیه و خاتمه طرح.</p><span class="status">نیازمند دریافت دستورالعمل اختصاصی دانشگاه</span><br><a href="https://src.nkums.ac.ir/" target="_blank" rel="noopener">درگاه کمیته تحقیقات دانشگاه ←</a></div></div>
@@ -783,6 +797,7 @@ html[data-theme="dark"] .faculty-modal-close{background:#d93636!important;color:
 <div class="card policy-card" data-cat="research"><div class="iconbox">▧</div><div><h3>جشنواره‌های پژوهش و فناوری</h3><p>دستورالعمل‌های جشنواره‌های پژوهشی، انتخاب مقاله، پژوهشگر، فناور و کتاب برگزیده.</p><span class="status">نیازمند تفکیک و بارگذاری دستورالعمل هر جشنواره</span><br><a href="https://research.behdasht.gov.ir/" target="_blank" rel="noopener">معاونت تحقیقات وزارت بهداشت ←</a></div></div>
 <div class="card policy-card" data-cat="research"><div class="iconbox">▤</div><div><h3>حمایت از پایان‌نامه‌های محصول‌محور و مسئله‌محور</h3><p>ضوابط حمایت از پایان‌نامه‌هایی که به محصول، خدمت یا حل یک مسئله واقعی منجر می‌شوند.</p><span class="status">نسخه قدیمی ۱۴۰۱ شناسایی شده؛ اعتبار جاری نامشخص</span><br><a href="https://research.behdasht.gov.ir/" target="_blank" rel="noopener">معاونت تحقیقات وزارت بهداشت ←</a></div></div>
 </div>
+<div class="policy-more-wrap"><button type="button" id="policyShowMore" class="btn soft policy-show-more" aria-expanded="false">نمایش همه اسناد</button></div>
 <div class="notice">توجه: این نسخه، ساختار اولیه کتابخانه اسناد است و جایگزین متن رسمی آیین‌نامه‌ها نیست. پیش از انتشار عمومی باید فایل هر سند، مرجع تصویب، تاریخ ابلاغ، شماره نسخه و وضعیت اعتبار آن کنترل شود. همچنین ضوابط ثبت طرح فناورانه دانشگاهی و حمایت مالی، باید از معاونت تحقیقات و فناوری دانشگاه دریافت و به این بخش افزوده شود.</div>
 </div></section>
 <section id="news"><div class="wrap"><div class="section-head"><div><div class="kicker">روایت فعالیت‌ها</div><h2>اخبار، رویدادها و دستاوردها</h2></div><p>گزارش برنامه‌ها و تجربه‌های دانشجویی؛ این بخش در پنل مدیریت قابل به‌روزرسانی است.</p></div><div class="grid3">
@@ -1565,6 +1580,31 @@ $('#proCalPrev')?.addEventListener('click',()=>{proCalendarCursor.setMonth(proCa
   }
   if(e.key==="Escape")close();
  });
+})();
+</script>
+<script id="policy-library-search-and-collapse">
+(function(){
+ const grid=document.getElementById('policyGrid'),search=document.getElementById('policySearch'),more=document.getElementById('policyShowMore'),count=document.getElementById('policyResultCount'),filters=document.getElementById('policyFilters');
+ if(!grid||!search||!more)return;
+ let active='all',expanded=false;
+ const cards=()=>Array.from(grid.querySelectorAll('.policy-card'));
+ function render(){
+  const q=(search.value||'').trim().toLocaleLowerCase('fa');
+  const matched=cards().filter(card=>(active==='all'||card.dataset.cat===active)&&(!q||(card.innerText+' '+(card.dataset.search||'')).toLocaleLowerCase('fa').includes(q)));
+  cards().forEach(card=>{card.classList.remove('policy-collapsed');card.style.display=matched.includes(card)?'':'none';});
+  matched.forEach((card,i)=>{if(!expanded&&i>=2)card.classList.add('policy-collapsed');});
+  more.style.display=matched.length>2?'inline-flex':'none';
+  more.textContent=expanded?'نمایش کمتر ⌃':'نمایش همه اسناد ('+matched.length+') ⌄';
+  more.setAttribute('aria-expanded',String(expanded));
+  count.textContent=matched.length+' سند';
+  let empty=document.getElementById('policyNoResults');
+  if(!empty){empty=document.createElement('p');empty.id='policyNoResults';empty.className='notice';empty.textContent='سندی با این عبارت پیدا نشد.';grid.after(empty);}
+  empty.style.display=matched.length?'none':'block';
+ }
+ search.addEventListener('input',()=>{expanded=false;render();});
+ more.addEventListener('click',()=>{expanded=!expanded;render();});
+ if(filters)filters.addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;active=b.dataset.filter||'all';expanded=false;filters.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render();});
+ render();
 })();
 </script>
 </body></html>
