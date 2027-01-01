@@ -1352,76 +1352,7 @@ $('#workshopDetailModal')?.addEventListener('click',e=>{if(e.target.id==='worksh
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeWorkshopDetail()});
 loadWorkshopsFeed();
 
-// معرفی تفصیلی کمیته‌های دانشکده‌ای؛ اطلاعات تماس از بیوهای عمومی کانال‌ها گردآوری شده است.
-(function(){
- const modal=document.getElementById('facultyDetailModal');
- if(!modal)return;
- const title=document.getElementById('facultyDetailTitle');
- const description=document.getElementById('facultyDetailDescription');
- const content=document.getElementById('facultyDetailContent');
- const channel=document.getElementById('facultyDetailChannel');
- const profiles={
-  'faculty-paramedicine':{
-   intro:'کمیته تحقیقات و فناوری دانشجویی دانشکده پیراپزشکی دانشگاه علوم پزشکی خراسان شمالی؛ بستری برای پیوند علاقه‌مندان دانشکده با فعالیت‌های پژوهشی و فناورانه.',
-   focus:['آشنایی و توانمندسازی دانشجویان در مسیر پژوهش','اطلاع‌رسانی کارگاه‌ها و برنامه‌های علمی','پیگیری ایده‌ها و فعالیت‌های پژوهشی و فناورانه دانشجویان'],
-   contacts:[['ارتباط با دبیر کمیته','@ftmh_ghulmi']]
-  },
-  'faculty-dentistry':{
-   intro:'کمیته تحقیقات و فناوری دانشجویی دانشکده دندان‌پزشکی، مسیر ارتباط دانشجویان این دانشکده با برنامه‌ها و فرصت‌های پژوهشی و فناورانه است.',
-   focus:['اطلاع‌رسانی برنامه‌ها و فرصت‌های علمی دانشکده','تقویت مهارت‌های پژوهشی و آشنایی با فعالیت‌های تحقیقاتی','حمایت از مشارکت دانشجویان در ایده‌ها و فعالیت‌های علمی'],
-   contacts:[]
-  },
-  'faculty-medicine':{
-   intro:'کانال رسمی کمیته تحقیقات دانشجویی دانشکده پزشکی بجنورد است. این کمیته از طریق کانال خود اخبار و راه‌های ارتباطی مرتبط با فعالیت‌های پژوهشی دانشجویان پزشکی را منتشر می‌کند.',
-   focus:['اطلاع‌رسانی برنامه‌ها و فرصت‌های پژوهشی دانشکده پزشکی','آگاهی‌رسانی درباره کارگاه‌ها و رویدادهای علمی','ارتباط دانشجویان با کمیته تحقیقات دانشکده'],
-   contacts:[['وب‌سایت کمیته','src.nkums.ac.ir']]
-  },
-  'faculty-health':{
-   intro:'کمیته تحقیقات دانشجویی دانشکده بهداشت و تغذیه دانشگاه علوم پزشکی خراسان شمالی دارای واحدهای آموزشی، پژوهش، انفورماتیک، روابط عمومی، ترجمه و تألیف و فناوری و اختراعات است.',
-   focus:['آموزش و ارتقای مهارت‌های پژوهشی','پشتیبانی از فعالیت‌های پژوهشی و علمی دانشجویان','اطلاع‌رسانی و ارتباطات و تولید محتوای علمی','توسعه فناوری و پیگیری ایده‌ها و اختراعات'],
-   contacts:[['سرپرست','دکتر کامران تاری'],['آموزش','@Mobina_Martami'],['پژوهش','@Paeiz5918'],['انفورماتیک','@Amir3zzaa'],['روابط عمومی','@Amirhossein_taleb11'],['ترجمه و تألیف','@LaMariposaluna'],['فناوری و اختراعات','@parisa_af2873']]
-  },
-  'faculty-nursing-shirvan':{
-   intro:'کمیته تحقیقات و فناوری دانشجویی دانشکده پرستاری و مامایی شیروان، برنامه‌های علمی و پژوهشی دانشجویان را اطلاع‌رسانی می‌کند و راه ارتباط با دبیرخانه دانشکده را در کانال رسمی خود قرار داده است.',
-   focus:['اطلاع‌رسانی کارگاه‌ها و نشست‌های علمی','معرفی فرصت‌های پژوهشی و فناوری‌های نوین سلامت','ارتباط و همراهی دانشجویان علاقه‌مند به فعالیت‌های علمی'],
-   contacts:[['سرپرست','عادله رحمانیان'],['دبیر','پریسا نیستانی'],['روابط عمومی','@shusrc_nkumsk'],['کانال گواهی‌ها','https://t.me/komitetahghighatshirvan']]
-  },
-  'faculty-nursing-bojnord':{
-   intro:'کمیته تحقیقات و فناوری دانشجویی دانشکده پرستاری و مامایی بجنورد، فعالیت‌های پژوهشی و آموزشی دانشجویان را در حوزه پرستاری و مامایی دنبال می‌کند.',
-   focus:['واحد آموزش و برگزاری برنامه‌های مهارت‌افزایی','واحد پژوهش و همراهی فعالیت‌های تحقیقاتی','ترجمه و تألیف و توسعه فناوری و ارتباطات','اطلاع‌رسانی کارگاه‌ها و رویدادهای علمی دانشکده'],
-   contacts:[['دبیر کمیته','@A_Hoseinzadeh'],['واحد پژوهش','@Amirmohammad_Hesari و @Tahereh_kh6'],['واحد آموزش','@Ehsan5375 و @Mahtab_nkj'],['ترجمه و تألیف','@Maedeh_pl'],['توسعه فناوری و ارتباطات','@Aboulfazl_khodaei']]
-  }
- };
- function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
- function contactMarkup(item){
-  const value=item[1];
-  if(/^https:\/\//.test(value))return '<a href="'+esc(value)+'" target="_blank" rel="noopener noreferrer">'+esc(value.replace(/^https:\/\//,''))+' ↗</a>';
-  if(/^@/.test(value))return '<a href="https://t.me/'+esc(value.slice(1))+'" target="_blank" rel="noopener noreferrer">'+esc(value)+'</a>';
-  return '<span>'+esc(value)+'</span>';
- }
- function openFaculty(card){
-  if(!card)return;
-  const profile=profiles[card.id]||{};
-  title.textContent=card.dataset.facultyName||'معرفی کمیته دانشکده';
-  description.textContent=profile.intro||'اطلاعات معرفی این کمیته به‌زودی تکمیل می‌شود.';
-  let html='<section class="faculty-profile-section"><h4>حوزه‌های فعالیت</h4><ul>'+((profile.focus||[]).map(x=>'<li>'+esc(x)+'</li>').join(''))+'</ul></section>';
-  if(profile.contacts?.length){
-   html+='<section class="faculty-profile-section"><h4>اطلاعات و راه‌های ارتباطی</h4><div class="faculty-contact-list">'+profile.contacts.map(x=>'<div class="faculty-contact-row"><b>'+esc(x[0])+'</b><span>'+contactMarkup(x)+'</span></div>').join('')+'</div></section>';
-  }
-  content.innerHTML=html;
-  channel.href=card.dataset.facultyChannel||'#';
-  modal.classList.add('show');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
-  document.getElementById('facultyDetailClose')?.focus();
- }
- function closeFaculty(){modal.classList.remove('show');modal.setAttribute('aria-hidden','true');document.body.style.overflow='';}
- document.querySelectorAll('#faculties .faculty-card-clickable').forEach(card=>{
-  card.addEventListener('click',()=>openFaculty(card));
-  card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openFaculty(card)}});
- });
- document.getElementById('facultyDetailClose')?.addEventListener('click',closeFaculty);
- modal.addEventListener('click',e=>{if(e.target===modal)closeFaculty()});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('show'))closeFaculty()});
-})();
+
 
 
 
@@ -1494,6 +1425,76 @@ $('#proCalPrev')?.addEventListener('click',()=>{proCalendarCursor.setMonth(proCa
  if(btn){let current="fa";try{current=localStorage.getItem("nkums_src_language")||"fa"}catch(e){};setLanguage(current);btn.addEventListener("click",()=>setLanguage(document.documentElement.lang==="en"?"fa":"en"))}
 })();
 
+// معرفی تفصیلی کمیته‌های دانشکده‌ای؛ اطلاعات تماس از بیوهای عمومی کانال‌ها گردآوری شده است.
+(function(){
+ const modal=document.getElementById('facultyDetailModal');
+ if(!modal)return;
+ const title=document.getElementById('facultyDetailTitle');
+ const description=document.getElementById('facultyDetailDescription');
+ const content=document.getElementById('facultyDetailContent');
+ const channel=document.getElementById('facultyDetailChannel');
+ const profiles={
+  'faculty-paramedicine':{
+   intro:'کمیته تحقیقات و فناوری دانشجویی دانشکده پیراپزشکی دانشگاه علوم پزشکی خراسان شمالی؛ بستری برای پیوند علاقه‌مندان دانشکده با فعالیت‌های پژوهشی و فناورانه.',
+   focus:['آشنایی و توانمندسازی دانشجویان در مسیر پژوهش','اطلاع‌رسانی کارگاه‌ها و برنامه‌های علمی','پیگیری ایده‌ها و فعالیت‌های پژوهشی و فناورانه دانشجویان'],
+   contacts:[['ارتباط با دبیر کمیته','@ftmh_ghulmi']]
+  },
+  'faculty-dentistry':{
+   intro:'کمیته تحقیقات و فناوری دانشجویی دانشکده دندان‌پزشکی، مسیر ارتباط دانشجویان این دانشکده با برنامه‌ها و فرصت‌های پژوهشی و فناورانه است.',
+   focus:['اطلاع‌رسانی برنامه‌ها و فرصت‌های علمی دانشکده','تقویت مهارت‌های پژوهشی و آشنایی با فعالیت‌های تحقیقاتی','حمایت از مشارکت دانشجویان در ایده‌ها و فعالیت‌های علمی'],
+   contacts:[]
+  },
+  'faculty-medicine':{
+   intro:'کانال رسمی کمیته تحقیقات دانشجویی دانشکده پزشکی بجنورد است. این کمیته از طریق کانال خود اخبار و راه‌های ارتباطی مرتبط با فعالیت‌های پژوهشی دانشجویان پزشکی را منتشر می‌کند.',
+   focus:['اطلاع‌رسانی برنامه‌ها و فرصت‌های پژوهشی دانشکده پزشکی','آگاهی‌رسانی درباره کارگاه‌ها و رویدادهای علمی','ارتباط دانشجویان با کمیته تحقیقات دانشکده'],
+   contacts:[['وب‌سایت کمیته','src.nkums.ac.ir']]
+  },
+  'faculty-health':{
+   intro:'کمیته تحقیقات دانشجویی دانشکده بهداشت و تغذیه دانشگاه علوم پزشکی خراسان شمالی دارای واحدهای آموزشی، پژوهش، انفورماتیک، روابط عمومی، ترجمه و تألیف و فناوری و اختراعات است.',
+   focus:['آموزش و ارتقای مهارت‌های پژوهشی','پشتیبانی از فعالیت‌های پژوهشی و علمی دانشجویان','اطلاع‌رسانی و ارتباطات و تولید محتوای علمی','توسعه فناوری و پیگیری ایده‌ها و اختراعات'],
+   contacts:[['سرپرست','دکتر کامران تاری'],['آموزش','@Mobina_Martami'],['پژوهش','@Paeiz5918'],['انفورماتیک','@Amir3zzaa'],['روابط عمومی','@Amirhossein_taleb11'],['ترجمه و تألیف','@LaMariposaluna'],['فناوری و اختراعات','@parisa_af2873']]
+  },
+  'faculty-nursing-shirvan':{
+   intro:'کمیته تحقیقات و فناوری دانشجویی دانشکده پرستاری و مامایی شیروان، برنامه‌های علمی و پژوهشی دانشجویان را اطلاع‌رسانی می‌کند و راه ارتباط با دبیرخانه دانشکده را در کانال رسمی خود قرار داده است.',
+   focus:['اطلاع‌رسانی کارگاه‌ها و نشست‌های علمی','معرفی فرصت‌های پژوهشی و فناوری‌های نوین سلامت','ارتباط و همراهی دانشجویان علاقه‌مند به فعالیت‌های علمی'],
+   contacts:[['سرپرست','عادله رحمانیان'],['دبیر','پریسا نیستانی'],['روابط عمومی','@shusrc_nkumsk'],['کانال گواهی‌ها','https://t.me/komitetahghighatshirvan']]
+  },
+  'faculty-nursing-bojnord':{
+   intro:'کمیته تحقیقات و فناوری دانشجویی دانشکده پرستاری و مامایی بجنورد، فعالیت‌های پژوهشی و آموزشی دانشجویان را در حوزه پرستاری و مامایی دنبال می‌کند.',
+   focus:['واحد آموزش و برگزاری برنامه‌های مهارت‌افزایی','واحد پژوهش و همراهی فعالیت‌های تحقیقاتی','ترجمه و تألیف و توسعه فناوری و ارتباطات','اطلاع‌رسانی کارگاه‌ها و رویدادهای علمی دانشکده'],
+   contacts:[['دبیر کمیته','@A_Hoseinzadeh'],['واحد پژوهش','@Amirmohammad_Hesari و @Tahereh_kh6'],['واحد آموزش','@Ehsan5375 و @Mahtab_nkj'],['ترجمه و تألیف','@Maedeh_pl'],['توسعه فناوری و ارتباطات','@Aboulfazl_khodaei']]
+  }
+ };
+ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function contactMarkup(item){
+  const value=item[1];
+  if(/^https:\/\//.test(value))return '<a href="'+esc(value)+'" target="_blank" rel="noopener noreferrer">'+esc(value.replace(/^https:\/\//,''))+' ↗</a>';
+  if(/^@/.test(value))return '<a href="https://t.me/'+esc(value.slice(1))+'" target="_blank" rel="noopener noreferrer">'+esc(value)+'</a>';
+  return '<span>'+esc(value)+'</span>';
+ }
+ function openFaculty(card){
+  if(!card)return;
+  const profile=profiles[card.id]||{};
+  title.textContent=card.dataset.facultyName||'معرفی کمیته دانشکده';
+  description.textContent=profile.intro||'اطلاعات معرفی این کمیته به‌زودی تکمیل می‌شود.';
+  let html='<section class="faculty-profile-section"><h4>حوزه‌های فعالیت</h4><ul>'+((profile.focus||[]).map(x=>'<li>'+esc(x)+'</li>').join(''))+'</ul></section>';
+  if(profile.contacts?.length){
+   html+='<section class="faculty-profile-section"><h4>اطلاعات و راه‌های ارتباطی</h4><div class="faculty-contact-list">'+profile.contacts.map(x=>'<div class="faculty-contact-row"><b>'+esc(x[0])+'</b><span>'+contactMarkup(x)+'</span></div>').join('')+'</div></section>';
+  }
+  content.innerHTML=html;
+  channel.href=card.dataset.facultyChannel||'#';
+  modal.classList.add('show');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+  document.getElementById('facultyDetailClose')?.focus();
+ }
+ function closeFaculty(){modal.classList.remove('show');modal.setAttribute('aria-hidden','true');document.body.style.overflow='';}
+ document.querySelectorAll('#faculties .faculty-card-clickable').forEach(card=>{
+  card.addEventListener('click',()=>openFaculty(card));
+  card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openFaculty(card)}});
+ });
+ document.getElementById('facultyDetailClose')?.addEventListener('click',closeFaculty);
+ modal.addEventListener('click',e=>{if(e.target===modal)closeFaculty()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('show'))closeFaculty()});
+})();
 </script>
 <div class="modal" id="facultyDetailModal" aria-hidden="true">
  <div class="modalbox faculty-detail-box" role="dialog" aria-modal="true" aria-labelledby="facultyDetailTitle">
