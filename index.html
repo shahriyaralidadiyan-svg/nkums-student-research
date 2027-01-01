@@ -243,7 +243,7 @@ html[data-theme="dark"] .pro-calendar-shell{background:#07150f;border-color:#176
 .workshop-modal-media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
 .workshop-modal-media img{width:100%;max-height:460px;object-fit:contain;background:#f2f5f8;border-radius:12px}
 .workshop-modal-media video{width:100%;max-height:460px;background:#101827;border-radius:12px}
-.workshop-modal-links{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}
+.workshop-modal-links{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}.workshop-modal-links a.website{background:#e8f5f5;color:#087b83;border:1px solid #b9e2e2}.workshop-modal-links a.website:hover{filter:brightness(.97)}html[data-theme="dark"] .workshop-modal-links a.website{background:#123b43;color:#9ce5e5;border-color:#285a61}
 .workshop-modal-links a{display:inline-flex;padding:9px 13px;border-radius:10px;background:#eaf5f5;color:#126e75;font-size:11px;font-weight:800}
 .workshop-modal-links a.bale{background:#eef1f8;color:#263e70}
 @media(max-width:900px){.workshop-rail{grid-auto-columns:calc((100% - 16px)/2)}.workshop-poster{height:200px}}
@@ -1472,6 +1472,11 @@ function renderWorkshopRail(items){
   </article>`;
  }).join('');
 }
+function workshopShareKey(item){return String(item.id||item.link||'');}
+function workshopShareUrl(item){
+ const key=workshopShareKey(item);if(!key)return '';
+ const url=new URL(window.location.href);url.searchParams.set('workshop',key);url.hash='workshops';return url.href;
+}
 function openWorkshopDetail(index){
  const item=workshopItemsCache[index];if(!item)return;
  const title=String(item.title||'برنامه آموزشی کمیته');
@@ -1482,10 +1487,15 @@ function openWorkshopDetail(index){
  const images=workshopMedia(item,'image'),videos=workshopMedia(item,'video');
  $('#workshopDetailMedia').innerHTML=[...images.map((src,i)=>`<img src="${src}" alt="تصویر ${i+1} از ${safe(title)}" loading="lazy">`),...videos.map((src,i)=>`<video controls preload="metadata" src="${src}" aria-label="ویدئوی ${i+1}"></video>`)].join('');
  const tg=(()=>{try{const u=new URL(String(item.link||''));return u.protocol==='https:'&&u.hostname==='t.me'?u.href:''}catch(e){return ''}})();
- $('#workshopDetailLinks').innerHTML=(tg?`<a href="${tg}" target="_blank" rel="noopener">مشاهده پست در تلگرام ↗</a>`:'')+`<a class="bale" href="https://ble.ir/SRC_NKUMS" target="_blank" rel="noopener">ورود به کانال بله ↗</a>`;
+ const siteUrl=workshopShareUrl(item);
+ $('#workshopDetailLinks').innerHTML=(tg?`<a href="${tg}" target="_blank" rel="noopener">مشاهده پست در تلگرام ↗</a>`:'')+`<a class="bale" href="https://ble.ir/SRC_NKUMS" target="_blank" rel="noopener">ورود به کانال بله ↗</a>`+(siteUrl?`<a class="website" href="${safe(siteUrl)}" target="_blank" rel="noopener">مشاهده همین برنامه در وب‌سایت ↗</a>`:'');
+ const url=new URL(window.location.href);url.searchParams.set('workshop',workshopShareKey(item));url.hash='workshops';history.replaceState(null,'',url.href);
  $('#workshopDetailModal').classList.add('show');document.body.style.overflow='hidden';
 }
-function closeWorkshopDetail(){ $('#workshopDetailModal')?.classList.remove('show');document.body.style.overflow=''; }
+function closeWorkshopDetail(){
+ $('#workshopDetailModal')?.classList.remove('show');document.body.style.overflow='';
+ const url=new URL(window.location.href);url.searchParams.delete('workshop');history.replaceState(null,'',url.pathname+url.search+url.hash);
+}
 async function loadWorkshopsFeed(){
  const rail=$('#workshopRail');if(!rail)return;
  try{
@@ -1499,6 +1509,8 @@ async function loadWorkshopsFeed(){
   renderWorkshopRail(workshops);
   renderCalendar();
   renderProCalendar();
+  const requested=new URLSearchParams(window.location.search).get('workshop');
+  if(requested){const target=workshops.findIndex(item=>workshopShareKey(item)===requested);if(target>=0)openWorkshopDetail(target);}
  }catch(error){rail.innerHTML='<div class="workshop-empty">دریافت آرشیو کارگاه‌ها در حال حاضر ممکن نیست؛ لطفاً بعداً دوباره تلاش کنید.</div>';console.error('Workshop archive error:',error)}
 }
 $('#workshopPrev')?.addEventListener('click',()=>$('#workshopRail')?.scrollBy({left:-($('#workshopRail').clientWidth*.82),behavior:'smooth'}));
