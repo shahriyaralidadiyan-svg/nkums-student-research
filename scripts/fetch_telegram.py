@@ -92,39 +92,35 @@ def extract_media(item, description_html):
 
 
 def parse_public_channel_posts(page):
-    """Build full post records from Telegram's public preview, not only its media."""
+    """Build full post records from Telegram's public preview."""
     page = html.unescape(page or "")
-    markers = list(re.finditer(r'data-post=["\\']SRC_NKUMS/(\\d+)["\\']', page))
+    markers = list(re.finditer(r"""data-post=["']SRC_NKUMS/(\d+)["']""", page))
     posts = []
     for i, marker in enumerate(markers):
         end = markers[i + 1].start() if i + 1 < len(markers) else len(page)
         chunk = page[marker.start():end]
         post_id = marker.group(1)
         text_match = re.search(
-            r'<div[^>]+class=["\\'][^"\\']*tgme_widget_message_text[^"\\']*["\\'][^>]*>(.*?)</div>',
+            r"""<div[^>]+class=["'][^"']*tgme_widget_message_text[^"']*["'][^>]*>(.*?)</div>""",
             chunk, re.I | re.S
         )
         body = clean_html(text_match.group(1)) if text_match else ""
         if not body:
             continue
-        time_match = re.search(r'<time[^>]+datetime=["\\']([^"\\']+)["\\']', chunk, re.I)
+        time_match = re.search(r"""<time[^>]+datetime=["']([^"']+)["']""", chunk, re.I)
         date = time_match.group(1) if time_match else ""
         media = []
-        for match in re.findall(
-            r'(?:background-image\\s*:\\s*url\\(["\\']?|<img[^>]+(?:src|srcset|data-src)=["\\'])(https://[^"\\')\\s,]+)',
-            chunk, re.I
-        ):
-            add_media(media, "image", match)
-        for match in re.findall(r'<video[^>]+src=["\\'](https://[^"\\']+)', chunk, re.I):
-            add_media(media, "video", match)
-        for match in re.findall(r'<source[^>]+src=["\\'](https://[^"\\']+)', chunk, re.I):
-            if re.search(r'\\.(mp4|webm|mov)(?:\\?|$)', match, re.I):
-                add_media(media, "video", match)
+        for value in re.findall(r"""background-image\s*:\s*url\(["']?(https://[^"')\s]+)""", chunk, re.I):
+            add_media(media, "image", value)
+        for value in re.findall(r"""<img[^>]+(?:src|data-src)=["'](https://[^"']+)["']""", chunk, re.I):
+            add_media(media, "image", value)
+        for value in re.findall(r"""<(?:video|source)[^>]+src=["'](https://[^"']+)["']""", chunk, re.I):
+            if re.search(r"\.(mp4|webm|mov)(?:\?|$)", value, re.I):
+                add_media(media, "video", value)
         first_line = next((line.strip() for line in body.splitlines() if line.strip()), "پست کانال کمیته")
-        title = first_line[:150]
         posts.append({
             "id": post_id,
-            "title": title,
+            "title": first_line[:150],
             "description": body,
             "link": f"https://t.me/SRC_NKUMS/{post_id}",
             "date": date,
@@ -134,26 +130,33 @@ def parse_public_channel_posts(page):
 
 
 def enrich_from_public_channel(items):
-    """Read posts and media from Telegram's public channel preview."""
-
+    """Read post text and media from Telegram public channel preview."""
     req = urllib.request.Request(CHANNEL_URL, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=55) as response:
-            page = html.unescape(response.read().decode("utf-8", "replace"))
+            page = response.read().decode("utf-8", "replace")
     except Exception as exc:
         print(f"Telegram public preview unavailable: {exc}")
-        return
+        return items
 
-    markers = list(re.finditer(r'data-post=["\']SRC_NKUMS/(\d+)["\']', page))
+    preview_posts = parse_public_channel_posts(page)
+    if preview_posts:
+        print(f"Telegram public preview posts found: {len(preview_posts)}")
+        items.extend(preview_posts)
+
+    markers = list(re.finditer(r"""data-post=["']SRC_NKUMS/(\d+)["']""", page))
     by_id = {}
     for i, marker in enumerate(markers):
         end = markers[i + 1].start() if i + 1 < len(markers) else len(page)
         chunk = page[marker.start():end]
         found = []
-        for match in re.findall(r'(?:background-image\s*:\s*url\(["\']?|<img[^>]+(?:src|srcset)=["\'])(https://[^"\')\s,]+)', chunk, re.I):
-            found.append(("image", match))
-        for match in re.findall(r'<video[^>]+src=["\'](https://[^"\']+)', chunk, re.I):
-            found.append(("video", match))
+        for value in re.findall(r"""background-image\s*:\s*url\(["']?(https://[^"')\s]+)""", chunk, re.I):
+            found.append(("image", value))
+        for value in re.findall(r"""<img[^>]+(?:src|data-src)=["'](https://[^"']+)["']""", chunk, re.I):
+            found.append(("image", value))
+        for value in re.findall(r"""<(?:video|source)[^>]+src=["'](https://[^"']+)["']""", chunk, re.I):
+            if re.search(r"\.(mp4|webm|mov)(?:\?|$)", value, re.I):
+                found.append(("video", value))
         by_id[marker.group(1)] = found
 
     added = 0
