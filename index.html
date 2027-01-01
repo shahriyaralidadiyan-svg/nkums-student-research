@@ -721,6 +721,16 @@ html[data-theme="dark"] .faculty-modal-close{background:#d93636!important;color:
 html[data-theme="dark"] .policy-search{background:#17263b;border-color:#344a64}
 html[data-theme="dark"] .policy-search input{color:#edf5ff!important}
 @media(max-width:600px){.policy-tools{align-items:stretch;flex-direction:column}.policy-search{max-width:none}.policy-result-count{text-align:right}}
+
+/* Rotating committee campaign banners */
+.committee-slogan-rail{position:relative;z-index:3;margin:-46px auto 34px;max-width:1240px;padding:0 18px}
+.committee-slogan-slider{position:relative;overflow:hidden;border-radius:22px;box-shadow:0 18px 48px #07152d26;aspect-ratio:1600/280;background:#0b1b39}
+.committee-slogan-slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease;pointer-events:none}
+.committee-slogan-slide.is-active{opacity:1}
+.committee-slogan-dots{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:7px;z-index:2;padding:6px 10px;border-radius:30px;background:#07152d8c}
+.committee-slogan-dots button{width:8px;height:8px;border:0;border-radius:50%;padding:0;background:#ffffff80;cursor:pointer}
+.committee-slogan-dots button.is-active{width:23px;border-radius:8px;background:#f4cb62}
+@media(max-width:700px){.committee-slogan-rail{margin:-12px auto 24px;padding:0 12px}.committee-slogan-slider{aspect-ratio:1600/360;border-radius:15px}.committee-slogan-slide{object-fit:cover;object-position:center}}
 </style>
 </head>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><filter id="facultyLogoSharpen" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" kernelMatrix="0 -0.12 0 -0.12 1.48 -0.12 0 -0.12 0" preserveAlpha="true"/></filter></svg>
@@ -768,7 +778,7 @@ html[data-theme="dark"] .policy-search input{color:#edf5ff!important}
     <div class="university-slider-progress" aria-hidden="true"><span></span></div>
   </div>
 </section>
-<div class="stats"><div class="wrap stat-grid"><div class="stat"><b>۶</b><small>هسته تخصصی دانشجویی</small></div><div class="stat"><b>۳ مسیر</b><small>پژوهش، آموزش و فناوری</small></div><div class="stat"><b>۱۰۰٪</b><small>یادگیری و مشارکت دانشجویی</small></div><div class="stat"><b>۱ درگاه</b><small>دسترسی یکپارچه به منابع</small></div></div></div>
+<section class="committee-slogan-rail" aria-label="شعارهای کمیته"><div class="committee-slogan-slider" id="committeeSloganSlider"><img class="committee-slogan-slide is-active" src="media/campaign/slogan-01.svg" alt="از یک سؤال آغاز کن، به یک دستاورد برس"><img class="committee-slogan-slide" src="media/campaign/slogan-02.svg" alt="ایده‌هایت را به راه‌حل‌های واقعی تبدیل کن"><img class="committee-slogan-slide" src="media/campaign/slogan-03.svg" alt="آینده علم با مشارکت دانشجویان ساخته می‌شود"><div class="committee-slogan-dots" aria-label="انتخاب شعار"><button class="is-active" type="button" aria-label="شعار اول"></button><button type="button" aria-label="شعار دوم"></button><button type="button" aria-label="شعار سوم"></button></div></div></section>
 
 <section class="workshops-section" id="workshops">
  <div class="wrap">
@@ -1686,5 +1696,9 @@ $('#proCalPrev')?.addEventListener('click',()=>{proCalendarCursor.setMonth(proCa
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else resume();});
   paint(0);schedule(delay);
 })();
+</script>
+
+<script id="committee-slogan-autoplay">
+(()=>{const root=document.getElementById('committeeSloganSlider');if(!root)return;const slides=[...root.querySelectorAll('.committee-slogan-slide')],dots=[...root.querySelectorAll('.committee-slogan-dots button')];let active=0,timer=null;function show(n){active=(n+slides.length)%slides.length;slides.forEach((s,i)=>s.classList.toggle('is-active',i===active));dots.forEach((d,i)=>d.classList.toggle('is-active',i===active));}function play(){clearInterval(timer);if(!document.hidden)timer=setInterval(()=>show(active+1),5000);}dots.forEach((d,i)=>d.addEventListener('click',()=>{show(i);play();}));root.addEventListener('mouseenter',()=>clearInterval(timer));root.addEventListener('mouseleave',play);document.addEventListener('visibilitychange',play);play();})();
 </script>
 </body></html>
