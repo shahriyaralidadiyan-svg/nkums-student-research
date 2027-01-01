@@ -1,7 +1,7 @@
 {
   "channel": "SRC_NKUMS",
   "archive_from": "2026-08-23",
-  "updated_at": "2027-01-01 21:19 UTC",
+  "updated_at": "2027-01-01 22:05 UTC",
   "items": [
     {
       "id": "2585",
@@ -310,15 +310,10 @@
       "link": "https://t.me/SRC_NKUMS/2575",
       "image": "media/telegram/bd108eec0c5fca642fbae090.jpg",
       "images": [
-        "media/telegram/bd108eec0c5fca642fbae090.jpg",
         "media/telegram/bd108eec0c5fca642fbae090.jpg"
       ],
       "videos": [],
       "media": [
-        {
-          "type": "image",
-          "url": "media/telegram/bd108eec0c5fca642fbae090.jpg"
-        },
         {
           "type": "image",
           "url": "media/telegram/bd108eec0c5fca642fbae090.jpg"
@@ -601,8 +596,8 @@
         "media/telegram/ef99fe21fc32f9b350111e5e.jpg",
         "media/telegram/bd108eec0c5fca642fbae090.jpg",
         "media/telegram/9a1309cbd7466a494f0ecfe3.jpg",
-        "media/telegram/ef99fe21fc32f9b350111e5e.jpg",
         "media/telegram/9a1309cbd7466a494f0ecfe3.jpg",
+        "media/telegram/ef99fe21fc32f9b350111e5e.jpg",
         "media/telegram/bd108eec0c5fca642fbae090.jpg"
       ],
       "videos": [],
@@ -621,11 +616,11 @@
         },
         {
           "type": "image",
-          "url": "media/telegram/ef99fe21fc32f9b350111e5e.jpg"
+          "url": "media/telegram/9a1309cbd7466a494f0ecfe3.jpg"
         },
         {
           "type": "image",
-          "url": "media/telegram/9a1309cbd7466a494f0ecfe3.jpg"
+          "url": "media/telegram/ef99fe21fc32f9b350111e5e.jpg"
         },
         {
           "type": "image",
