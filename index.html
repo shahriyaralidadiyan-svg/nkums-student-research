@@ -1425,8 +1425,9 @@ $('#proCalPrev')?.addEventListener('click',()=>{proCalendarCursor.setMonth(proCa
  if(btn){let current="fa";try{current=localStorage.getItem("nkums_src_language")||"fa"}catch(e){};setLanguage(current);btn.addEventListener("click",()=>setLanguage(document.documentElement.lang==="en"?"fa":"en"))}
 })();
 
-// معرفی تفصیلی کمیته‌های دانشکده‌ای؛ اطلاعات تماس از بیوهای عمومی کانال‌ها گردآوری شده است.
+// معرفی تفصیلی کمیته‌های دانشکده‌ای؛ پس از آماده‌شدن کامل DOM متصل می‌شود.
 (function(){
+ document.addEventListener('DOMContentLoaded',function(){
  const modal=document.getElementById('facultyDetailModal');
  if(!modal)return;
  const title=document.getElementById('facultyDetailTitle');
@@ -1494,6 +1495,7 @@ $('#proCalPrev')?.addEventListener('click',()=>{proCalendarCursor.setMonth(proCa
  document.getElementById('facultyDetailClose')?.addEventListener('click',closeFaculty);
  modal.addEventListener('click',e=>{if(e.target===modal)closeFaculty()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('show'))closeFaculty()});
+ });
 })();
 </script>
 <div class="modal" id="facultyDetailModal" aria-hidden="true">
